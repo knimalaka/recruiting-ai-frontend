@@ -9,9 +9,10 @@ export function JobSelector() {
   const [query, setQuery] = useState('');
   const ref = useRef();
 
-  const activeJob = jobs.find(j => j.id === activeJobId);
+  const postedJobs = jobs.filter(j => j.status === 'POSTED');
+  const activeJob = postedJobs.find(j => j.id === activeJobId);
 
-  const filtered = jobs.filter(j =>
+  const filtered = postedJobs.filter(j =>
     j.title.toLowerCase().includes(query.toLowerCase())
   );
 
