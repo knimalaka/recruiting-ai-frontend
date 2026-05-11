@@ -6,7 +6,7 @@ const LINKS = [
   { to: '/shortlist',   icon: FileText,  label: 'Shortlist',  step: '02' },
   { to: '/interviews',  icon: Calendar,  label: 'Interviews', step: '03' },
   { to: '/tracker',     icon: BarChart2, label: 'Tracker',    step: '04' },
-];d
+];
 
 export function NavBar() {
   return (
