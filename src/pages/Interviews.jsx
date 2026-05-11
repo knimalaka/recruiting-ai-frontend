@@ -4,10 +4,12 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
+import { JobSelector } from '../components/JobSelector';
+import { useJobContext } from '../context/JobContext';
 import { Calendar, ExternalLink, Check, Loader2, AlertCircle } from 'lucide-react';
 
 export function Interviews() {
-  const jobId = localStorage.getItem('activeJobId');
+  const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({ scheduledAt: '', durationMinutes: 45, interviewerEmail: '' });
@@ -46,6 +48,8 @@ export function Interviews() {
         <h1 className="text-4xl font-bold text-rm-text mb-1">Schedule Interviews</h1>
         <p className="text-rm-muted">Pick a candidate and create a Teams meeting directly from the shortlist.</p>
       </div>
+
+      <JobSelector />
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
 

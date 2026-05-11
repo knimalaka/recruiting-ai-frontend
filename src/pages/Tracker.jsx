@@ -4,6 +4,8 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Input } from '../components/Input';
+import { JobSelector } from '../components/JobSelector';
+import { useJobContext } from '../context/JobContext';
 import { Check, Loader2, Star, FileText, Calendar, AlertCircle } from 'lucide-react';
 
 function ScoreRing({ score }) {
@@ -24,7 +26,7 @@ function ScoreRing({ score }) {
 }
 
 export function Tracker() {
-  const jobId = localStorage.getItem('activeJobId');
+  const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
   const [local, setLocal] = useState({});
   const [saving, setSaving] = useState({});
@@ -65,6 +67,8 @@ export function Tracker() {
         <h1 className="text-4xl font-bold text-rm-text mb-1">Interview Tracker</h1>
         <p className="text-rm-muted">Record marks and remarks. Everything maps back to the original CV and AI score.</p>
       </div>
+
+      <JobSelector />
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
       {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}

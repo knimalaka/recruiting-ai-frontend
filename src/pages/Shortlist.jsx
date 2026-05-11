@@ -3,6 +3,8 @@ import { api } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
+import { JobSelector } from '../components/JobSelector';
+import { useJobContext } from '../context/JobContext';
 import { FileUp, FileText, Check, AlertCircle, Loader2, Sparkles, X, Trophy, ChevronDown, ChevronUp, Mail, RefreshCw } from 'lucide-react';
 
 const PDFJS  = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -117,7 +119,7 @@ function CandidateResult({ c, rank }) {
 }
 
 export function Shortlist() {
-  const jobId = localStorage.getItem('activeJobId');
+  const { activeJobId: jobId } = useJobContext();
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState(null);
@@ -189,6 +191,8 @@ export function Shortlist() {
         <h1 className="text-4xl font-bold text-rm-text mb-1">Shortlist</h1>
         <p className="text-rm-muted">Upload CVs as PDFs — Claude ranks them against your JD.</p>
       </div>
+
+      <JobSelector />
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
 

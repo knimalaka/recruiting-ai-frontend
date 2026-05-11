@@ -5,6 +5,7 @@ import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
 import { Sparkles, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { useJobContext } from '../context/JobContext';
 
 const QUESTIONS = [
   { id: 'role',          label: 'Role & level',               type: 'text',     placeholder: 'e.g. Senior Backend Engineer (IC4), Platform team' },
@@ -19,6 +20,7 @@ const QUESTIONS = [
 ];
 
 export function PostJob() {
+  const { setActiveJobId, refresh } = useJobContext();
   const [intake, setIntake] = useState({});
   const [title, setTitle] = useState('');
   const [jd, setJd] = useState('');
@@ -34,7 +36,8 @@ export function PostJob() {
     setLoading(true); setError('');
     try {
       const job = await api.post('/jobs?mock=true', { title, description: jd, intake, postToLinkedIn });
-      localStorage.setItem('activeJobId', job.id);
+      setActiveJobId(job.id);
+      await refresh();
       setSaved(job);
     } catch (e) {
       setError(e.message);
