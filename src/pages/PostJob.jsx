@@ -107,7 +107,7 @@ export function PostJob() {
         <p className="text-rm-muted">Answer the brief — we'll use these to power the AI shortlist.</p>
       </div>
 
-      <Card className="space-y-5">
+      <Card className="space-y-5 shadow-gray-800 shadow-[0_0_20px_rgba(0,0,0,0.1)]">
         <Input label="Job title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior Backend Engineer" required />
         {QUESTIONS.map(q => (
           <Input key={q.id} label={q.label} type={q.type} rows={q.rows} required={q.required}

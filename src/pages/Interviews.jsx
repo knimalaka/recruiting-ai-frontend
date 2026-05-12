@@ -106,9 +106,9 @@ export function Interviews() {
       <JobSelector />
 
       {/* Microsoft Teams connection banner */}
-      <div className="flex items-center justify-between bg-rm-surface border border-rm-border rounded-rm px-4 py-3">
+      <div className="flex items-center justify-between bg-rm-surface border border-rm-border rounded-rm px-4 py-3 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
         <div className="flex items-center gap-2 text-sm">
-          <Video size={16} className={msConnected ? 'text-rm-teal' : 'text-rm-muted'} />
+          <Video size={16} className={msConnected ? 'text-rm-purple' : 'text-rm-muted'} />
           {msConnected
             ? <span className="text-rm-text">Microsoft Teams connected — meetings will be created in your calendar</span>
             : <span className="text-rm-muted">Microsoft Teams not connected — meetings will be mocked</span>
@@ -130,7 +130,7 @@ export function Interviews() {
           {candidates.length === 0 && <p className="text-rm-muted text-sm">No candidates yet. Upload CVs in Shortlist.</p>}
           {candidates.map(c => (
             <button key={c.id} onClick={() => selectCandidate(c)}
-              className={`w-full text-left px-4 py-3 rounded-rm border transition-all ${
+              className={`w-full text-left px-4 py-3 rounded-rm border transition-all shadow-gray-600 shadow-[0_0_5px_rgba(0,0,0,0.2)] rounded-lg${
                 selected === c.id
                   ? 'bg-rm-tealLt border-rm-teal'
                   : 'bg-rm-surface border-rm-border hover:border-rm-purple'
@@ -152,7 +152,7 @@ export function Interviews() {
         {/* Schedule form */}
         <div className="col-span-3">
           <div className="text-xs font-mono uppercase tracking-widest text-rm-muted mb-3">Meeting details</div>
-          <Card className="space-y-4">
+          <Card className="space-y-4 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
             {selectedCandidate && (
               <div className="flex items-center gap-3 pb-3 border-b border-rm-border">
                 <div className="w-8 h-8 rounded-rm bg-rm-purpleLt border border-rm-purple flex items-center justify-center text-rm-purple font-bold text-sm">

@@ -30,11 +30,11 @@ export function JobSelector() {
   };
 
   return (
-    <div ref={ref} className="relative w-full max-w-sm">
+    <div ref={ref} className="relative w-full max-w-sm ">
       {/* Trigger button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-2 px-4 py-2.5 bg-white border border-rm-border rounded-rm text-sm font-sans text-left hover:border-rm-borderMd transition-colors focus:outline-none focus:border-rm-purple"
+        className="w-full flex items-center gap-2 px-4 py-2.5 bg-white border border-rm-border rounded-rm text-sm font-sans text-left hover:border-rm-borderMd transition-colors focus:outline-none focus:border-rm-purple shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]"
       >
         <Briefcase size={14} className="text-rm-muted flex-shrink-0" />
         <span className={`flex-1 truncate ${activeJob ? 'text-rm-text' : 'text-rm-hint'}`}>
@@ -48,7 +48,7 @@ export function JobSelector() {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-white border border-rm-border rounded-rm shadow-rm overflow-hidden">
+        <div className="absolute z-50 mt-1 w-full bg-white border border-rm-border rounded-rm overflow-hidden shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
           {/* Search input */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-rm-border">
             <Search size={13} className="text-rm-muted flex-shrink-0" />

@@ -75,7 +75,7 @@ export function Tracker() {
 
       <div className="space-y-4">
         {candidates.filter(c => c.interviews?.length > 0).map((c, i) => (
-          <Card key={c.id} className="space-y-5">
+          <Card key={c.id} className="space-y-5 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
               <ScoreRing score={c.overallScore} />
