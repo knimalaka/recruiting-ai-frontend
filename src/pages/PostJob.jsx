@@ -96,7 +96,7 @@ export function PostJob() {
           Save as draft
         </Button>
         <Button onClick={() => submit(true)} disabled={loading || !canSubmit}>
-          {loading ? 'Posting...' : <><Sparkles size={15} />Post to LinkedIn</>}
+          {loading ? 'Posting...' : <><Sparkles size={15} />Post Job</>}
         </Button>
       </div>
     </div>
