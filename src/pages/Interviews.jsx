@@ -91,7 +91,7 @@ export function Interviews() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-rm-teal font-sans text-xs uppercase tracking-widest mb-1">Step 03</div>
+          <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Step 03</div>
           <h1 className="text-4xl font-bold text-rm-text mb-1">Schedule Interviews</h1>
           <p className="text-rm-muted">Pick a candidate and create a Teams meeting directly from the shortlist.</p>
         </div>

@@ -63,7 +63,7 @@ export function Tracker() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-rm-teal font-sans text-xs uppercase tracking-widest mb-1">Step 04</div>
+        <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Step 04</div>
         <h1 className="text-4xl font-bold text-rm-text mb-1">Interview Tracker</h1>
         <p className="text-rm-muted">Record marks and remarks. Everything maps back to the original CV and AI score.</p>
       </div>
