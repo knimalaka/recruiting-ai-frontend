@@ -6,7 +6,7 @@ import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
 import { JobSelector } from '../components/JobSelector';
 import { useJobContext } from '../context/JobContext';
-import { Calendar, ExternalLink, Check, Loader2, AlertCircle, X } from 'lucide-react';
+import { Calendar, ExternalLink, Check, Loader2, AlertCircle, X, Video } from 'lucide-react';
 
 function extractEmailFromCv(text) {
   if (!text) return '';
@@ -18,7 +18,7 @@ export function Interviews() {
   const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [form, setForm] = useState({ scheduledAt: '', durationMinutes: 45, candidateEmail: '', interviewerEmail: '' });
+  const [form, setForm] = useState({ scheduledAt: '', durationMinutes: 30, candidateEmail: '', interviewerEmail: '' });
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState('');
@@ -26,6 +26,11 @@ export function Interviews() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [plannedInterviews, setPlannedInterviews] = useState([]);
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const [msConnected, setMsConnected] = useState(false);
+
+  useEffect(() => {
+    api.get('/auth/microsoft/status').then(d => setMsConnected(d.connected)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!jobId) return;
@@ -59,7 +64,8 @@ export function Interviews() {
       return setError('Select a candidate and fill all fields.');
     setBusy(true); setError('');
     try {
-      const interview = await api.post('/interviews?mock=true', { candidateId: selected, ...form });
+      const endpoint = msConnected ? '/interviews' : '/interviews?mock=true';
+      const interview = await api.post(endpoint, { candidateId: selected, ...form });
       setSuccess(interview);
       const updated = await api.get(`/candidates?jobId=${jobId}`);
       setCandidates(updated);
@@ -98,6 +104,22 @@ export function Interviews() {
       </div>
 
       <JobSelector />
+
+      {/* Microsoft Teams connection banner */}
+      <div className="flex items-center justify-between bg-rm-surface border border-rm-border rounded-rm px-4 py-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Video size={16} className={msConnected ? 'text-rm-teal' : 'text-rm-muted'} />
+          {msConnected
+            ? <span className="text-rm-text">Microsoft Teams connected — meetings will be created in your calendar</span>
+            : <span className="text-rm-muted">Microsoft Teams not connected — meetings will be mocked</span>
+          }
+        </div>
+        {!msConnected && (
+          <a href="http://localhost:3001/auth/microsoft">
+            <Button variant="secondary"><Video size={14} />Connect Teams</Button>
+          </a>
+        )}
+      </div>
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
 
