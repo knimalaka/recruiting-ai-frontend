@@ -41,9 +41,9 @@ export function NavBar() {
   const drafts = jobs.filter(j => j.status === 'DRAFT');
   const posted = jobs.filter(j => j.status === 'POSTED');
 
-  const handleSelect = (id) => {
-    setActiveJobId(id);
-    navigate('/shortlist');
+  const handleSelect = (job) => {
+    setActiveJobId(job.id);
+    navigate(job.status === 'DRAFT' ? `/post-job?edit=${job.id}` : '/shortlist');
   };
 
   const handleDelete = async (job) => {
@@ -112,7 +112,7 @@ export function NavBar() {
                       key={j.id}
                       job={j}
                       isActive={j.id === activeJobId}
-                      onSelect={() => handleSelect(j.id)}
+                      onSelect={() => handleSelect(j)}
                       onDelete={() => handleDelete(j)}
                     />
                   ))}
@@ -132,7 +132,7 @@ export function NavBar() {
                       key={j.id}
                       job={j}
                       isActive={j.id === activeJobId}
-                      onSelect={() => handleSelect(j.id)}
+                      onSelect={() => handleSelect(j)}
                       onDelete={() => handleDelete(j)}
                     />
                   ))}
