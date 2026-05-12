@@ -74,7 +74,7 @@ export function Tracker() {
       {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}
 
       <div className="space-y-4">
-        {candidates.map((c, i) => (
+        {candidates.filter(c => c.interviews?.length > 0).map((c, i) => (
           <Card key={c.id} className="space-y-5">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
@@ -129,8 +129,8 @@ export function Tracker() {
             </div>
           </Card>
         ))}
-        {candidates.length === 0 && !error && (
-          <p className="text-rm-muted text-sm">No candidates yet. Upload CVs in Shortlist and run the AI ranking.</p>
+        {candidates.filter(c => c.interviews?.length > 0).length === 0 && !error && jobId && (
+          <p className="text-rm-muted text-sm">No interviews scheduled yet. Go to Interviews to schedule one.</p>
         )}
       </div>
     </div>
