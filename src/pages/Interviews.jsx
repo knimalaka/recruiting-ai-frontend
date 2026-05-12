@@ -96,10 +96,13 @@ export function Interviews() {
           <p className="text-rm-muted">Pick a candidate and create a Teams meeting directly from the shortlist.</p>
         </div>
         {jobId && (
-          <Button variant="secondary" onClick={() => { setDrawerOpen(true); fetchPlanned(); }}>
-            <Calendar size={15} />
+          <button
+            onClick={() => { setDrawerOpen(true); fetchPlanned(); }}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded text-xs font-bold uppercase tracking-widest border bg-rm-purpleLt text-rm-black border-rm-purple hover:bg-rm-purple hover:text-white transition-colors"
+          >
+            <Calendar size={13} />
             Planned Interviews{plannedInterviews.length > 0 ? ` · ${plannedInterviews.length}` : ''}
-          </Button>
+          </button>
         )}
       </div>
 
