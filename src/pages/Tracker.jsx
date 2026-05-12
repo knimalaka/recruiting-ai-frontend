@@ -4,6 +4,8 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Input } from '../components/Input';
+import { JobSelector } from '../components/JobSelector';
+import { useJobContext } from '../context/JobContext';
 import { Check, Loader2, Star, FileText, Calendar, AlertCircle } from 'lucide-react';
 
 function ScoreRing({ score }) {
@@ -24,7 +26,7 @@ function ScoreRing({ score }) {
 }
 
 export function Tracker() {
-  const jobId = localStorage.getItem('activeJobId');
+  const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
   const [local, setLocal] = useState({});
   const [saving, setSaving] = useState({});
@@ -66,11 +68,13 @@ export function Tracker() {
         <p className="text-rm-muted">Record marks and remarks. Everything maps back to the original CV and AI score.</p>
       </div>
 
+      <JobSelector />
+
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
       {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}
 
       <div className="space-y-4">
-        {candidates.map((c, i) => (
+        {candidates.filter(c => c.interviews?.length > 0).map((c, i) => (
           <Card key={c.id} className="space-y-5">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
@@ -125,8 +129,8 @@ export function Tracker() {
             </div>
           </Card>
         ))}
-        {candidates.length === 0 && !error && (
-          <p className="text-rm-muted text-sm">No candidates yet. Upload CVs in Shortlist and run the AI ranking.</p>
+        {candidates.filter(c => c.interviews?.length > 0).length === 0 && !error && jobId && (
+          <p className="text-rm-muted text-sm">No interviews scheduled yet. Go to Interviews to schedule one.</p>
         )}
       </div>
     </div>

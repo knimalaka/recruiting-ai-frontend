@@ -4,58 +4,132 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
-import { Calendar, ExternalLink, Check, Loader2, AlertCircle } from 'lucide-react';
+import { JobSelector } from '../components/JobSelector';
+import { useJobContext } from '../context/JobContext';
+import { Calendar, ExternalLink, Check, Loader2, AlertCircle, X, Video } from 'lucide-react';
+
+function extractEmailFromCv(text) {
+  if (!text) return '';
+  const match = text.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+  return match ? match[0] : '';
+}
 
 export function Interviews() {
-  const jobId = localStorage.getItem('activeJobId');
+  const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [form, setForm] = useState({ scheduledAt: '', durationMinutes: 45, interviewerEmail: '' });
+  const [form, setForm] = useState({ scheduledAt: '', durationMinutes: 30, candidateEmail: '', interviewerEmail: '' });
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState('');
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [plannedInterviews, setPlannedInterviews] = useState([]);
+  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [msConnected, setMsConnected] = useState(false);
+
+  useEffect(() => {
+    api.get('/auth/microsoft/status').then(d => setMsConnected(d.connected)).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!jobId) return;
     api.get(`/candidates?jobId=${jobId}`).then(setCandidates).catch(e => setError(e.message));
+    fetchPlanned();
   }, [jobId]);
 
+  const fetchPlanned = async () => {
+    if (!jobId) return;
+    setDrawerLoading(true);
+    try {
+      const data = await api.get(`/interviews?jobId=${jobId}`);
+      setPlannedInterviews(data);
+    } catch {
+      // silently ignore
+    }
+    setDrawerLoading(false);
+  };
+
   const upd = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const selectCandidate = (candidate) => {
+    setSelected(candidate.id);
+    setSuccess(null);
+    setError('');
+    setForm(f => ({ ...f, candidateEmail: extractEmailFromCv(candidate.cvText) }));
+  };
 
   const schedule = async () => {
     if (!selected || !form.scheduledAt || !form.interviewerEmail)
       return setError('Select a candidate and fill all fields.');
     setBusy(true); setError('');
     try {
-      const interview = await api.post('/interviews?mock=true', { candidateId: selected, ...form });
+      const endpoint = msConnected ? '/interviews' : '/interviews?mock=true';
+      const interview = await api.post(endpoint, { candidateId: selected, ...form });
       setSuccess(interview);
       const updated = await api.get(`/candidates?jobId=${jobId}`);
       setCandidates(updated);
+      await fetchPlanned();
     } catch (e) {
       setError(e.message);
     }
     setBusy(false);
   };
 
+  const changeStatus = async (interviewId, status) => {
+    try {
+      await api.patch(`/interviews/${interviewId}/status`, { status });
+      await fetchPlanned();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const selectedCandidate = candidates.find(c => c.id === selected);
 
   return (
     <div className="space-y-8">
-      <div>
-        <div className="text-rm-teal font-sans text-xs uppercase tracking-widest mb-1">Step 03</div>
-        <h1 className="text-4xl font-bold text-rm-text mb-1">Schedule Interviews</h1>
-        <p className="text-rm-muted">Pick a candidate and create a Teams meeting directly from the shortlist.</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="text-rm-teal font-sans text-xs uppercase tracking-widest mb-1">Step 03</div>
+          <h1 className="text-4xl font-bold text-rm-text mb-1">Schedule Interviews</h1>
+          <p className="text-rm-muted">Pick a candidate and create a Teams meeting directly from the shortlist.</p>
+        </div>
+        {jobId && (
+          <Button variant="secondary" onClick={() => { setDrawerOpen(true); fetchPlanned(); }}>
+            <Calendar size={15} />
+            Planned Interviews{plannedInterviews.length > 0 ? ` · ${plannedInterviews.length}` : ''}
+          </Button>
+        )}
+      </div>
+
+      <JobSelector />
+
+      {/* Microsoft Teams connection banner */}
+      <div className="flex items-center justify-between bg-rm-surface border border-rm-border rounded-rm px-4 py-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Video size={16} className={msConnected ? 'text-rm-teal' : 'text-rm-muted'} />
+          {msConnected
+            ? <span className="text-rm-text">Microsoft Teams connected — meetings will be created in your calendar</span>
+            : <span className="text-rm-muted">Microsoft Teams not connected — meetings will be mocked</span>
+          }
+        </div>
+        {!msConnected && (
+          <a href="http://localhost:3001/auth/microsoft">
+            <Button variant="secondary"><Video size={14} />Connect Teams</Button>
+          </a>
+        )}
       </div>
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
 
       <div className="grid grid-cols-5 gap-6">
-        {/* Candidate list — 2 cols */}
+        {/* Candidate list */}
         <div className="col-span-2 space-y-2">
           <div className="text-xs font-mono uppercase tracking-widest text-rm-muted mb-3">Candidates</div>
           {candidates.length === 0 && <p className="text-rm-muted text-sm">No candidates yet. Upload CVs in Shortlist.</p>}
           {candidates.map(c => (
-            <button key={c.id} onClick={() => { setSelected(c.id); setSuccess(null); setError(''); }}
+            <button key={c.id} onClick={() => selectCandidate(c)}
               className={`w-full text-left px-4 py-3 rounded-rm border transition-all ${
                 selected === c.id
                   ? 'bg-rm-tealLt border-rm-teal'
@@ -75,7 +149,7 @@ export function Interviews() {
           ))}
         </div>
 
-        {/* Schedule form — 3 cols */}
+        {/* Schedule form */}
         <div className="col-span-3">
           <div className="text-xs font-mono uppercase tracking-widest text-rm-muted mb-3">Meeting details</div>
           <Card className="space-y-4">
@@ -93,6 +167,7 @@ export function Interviews() {
 
             <Input label="Date & time" type="datetime-local" value={form.scheduledAt} onChange={e => upd('scheduledAt', e.target.value)} />
             <Input label="Duration (minutes)" type="number" value={form.durationMinutes} onChange={e => upd('durationMinutes', Number(e.target.value))} />
+            <Input label="Candidate email" type="email" value={form.candidateEmail} onChange={e => upd('candidateEmail', e.target.value)} placeholder="candidate@email.com" />
             <Input label="Interviewer email" type="email" value={form.interviewerEmail} onChange={e => upd('interviewerEmail', e.target.value)} placeholder="interviewer@raketman.io" />
 
             {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}
@@ -116,6 +191,88 @@ export function Interviews() {
           </Card>
         </div>
       </div>
+
+      {/* Planned Interviews Drawer */}
+      {drawerOpen && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => setDrawerOpen(false)} />
+          <div className="fixed right-0 top-0 h-full w-[420px] bg-white shadow-rm z-50 flex flex-col">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-rm-border">
+              <div>
+                <div className="text-rm-text font-bold text-lg">Planned Interviews</div>
+                <div className="text-rm-muted text-xs font-mono">{plannedInterviews.length} interview{plannedInterviews.length !== 1 ? 's' : ''}</div>
+              </div>
+              <button onClick={() => setDrawerOpen(false)} className="text-rm-muted hover:text-rm-text transition-colors p-1 rounded">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              {drawerLoading && (
+                <div className="flex items-center gap-2 text-rm-muted text-sm">
+                  <Loader2 size={14} className="animate-spin" />Loading...
+                </div>
+              )}
+              {!drawerLoading && plannedInterviews.length === 0 && (
+                <p className="text-rm-muted text-sm">No interviews scheduled yet.</p>
+              )}
+              {plannedInterviews.map(iv => (
+                <Card key={iv.id} className="space-y-3 text-sm">
+                  <div className="flex items-center gap-2 pb-2 border-b border-rm-border">
+                    <div className="w-7 h-7 rounded-rm bg-rm-purpleLt border border-rm-purple flex items-center justify-center text-rm-purple font-bold text-xs">
+                      {iv.candidate.fullName[0]}
+                    </div>
+                    <div>
+                      <div className="text-rm-text font-medium">{iv.candidate.fullName}</div>
+                      {iv.candidate.verdict && <Badge label={iv.candidate.verdict} />}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="font-mono text-xs uppercase tracking-wider text-rm-muted">Date & time</span>
+                      <span className="text-rm-text text-xs">
+                        {new Date(iv.scheduledAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-mono text-xs uppercase tracking-wider text-rm-muted">Duration</span>
+                      <span className="text-rm-text text-xs">{iv.durationMinutes} min</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="font-mono text-xs uppercase tracking-wider text-rm-muted flex-shrink-0">Interviewer</span>
+                      <span className="text-rm-text text-xs truncate">{iv.interviewerEmail}</span>
+                    </div>
+                    {iv.candidateEmail && (
+                      <div className="flex justify-between gap-4">
+                        <span className="font-mono text-xs uppercase tracking-wider text-rm-muted flex-shrink-0">Candidate</span>
+                        <span className="text-rm-text text-xs truncate">{iv.candidateEmail}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {iv.teamsMeetingUrl && (
+                    <a href={iv.teamsMeetingUrl} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-rm-purple text-xs hover:opacity-70 transition-opacity">
+                      <ExternalLink size={11} />Join Teams meeting
+                    </a>
+                  )}
+
+                  <select
+                    value={iv.status}
+                    onChange={e => changeStatus(iv.id, e.target.value)}
+                    className="w-full text-xs font-mono border border-rm-border rounded-rm px-2 py-1.5 bg-white text-rm-text focus:outline-none focus:border-rm-purple"
+                  >
+                    <option value="SCHEDULED">SCHEDULED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

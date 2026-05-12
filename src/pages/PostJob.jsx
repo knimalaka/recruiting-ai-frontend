@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
-import { Sparkles, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ExternalLink, CheckCircle2, Loader2 } from 'lucide-react';
+import { useJobContext } from '../context/JobContext';
 
 const QUESTIONS = [
   { id: 'role',          label: 'Role & level',               type: 'text',     placeholder: 'e.g. Senior Backend Engineer (IC4), Platform team' },
@@ -19,12 +21,32 @@ const QUESTIONS = [
 ];
 
 export function PostJob() {
+  const { setActiveJobId, refresh } = useJobContext();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
+
   const [intake, setIntake] = useState({});
   const [title, setTitle] = useState('');
   const [jd, setJd] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
   const [saved, setSaved] = useState(null);
   const [error, setError] = useState('');
+
+  // Load existing job data when editing a draft
+  useEffect(() => {
+    if (!editId) { setTitle(''); setJd(''); setIntake({}); setSaved(null); return; }
+    setFetching(true);
+    api.get(`/jobs/${editId}`)
+      .then(job => {
+        setTitle(job.title || '');
+        setJd(job.description || '');
+        setIntake(job.intake || {});
+        setSaved(null);
+      })
+      .catch(e => setError(e.message))
+      .finally(() => setFetching(false));
+  }, [editId]);
 
   const upd = (id, v) => setIntake(p => ({ ...p, [id]: v }));
   const canSubmit = title.trim() && jd.trim() && intake.must_haves?.trim();
@@ -33,8 +55,11 @@ export function PostJob() {
     if (!canSubmit) return setError('Job title, description and must-haves are required.');
     setLoading(true); setError('');
     try {
-      const job = await api.post('/jobs?mock=true', { title, description: jd, intake, postToLinkedIn });
-      localStorage.setItem('activeJobId', job.id);
+      const job = editId
+        ? await api.patch(`/jobs/${editId}?mock=true`, { title, description: jd, intake, postToLinkedIn })
+        : await api.post('/jobs?mock=true', { title, description: jd, intake, postToLinkedIn });
+      setActiveJobId(job.id);
+      await refresh();
       setSaved(job);
     } catch (e) {
       setError(e.message);
@@ -68,11 +93,17 @@ export function PostJob() {
     </div>
   );
 
+  if (fetching) return (
+    <div className="flex items-center gap-3 text-rm-muted py-20 justify-center">
+      <Loader2 size={20} className="animate-spin" /> Loading draft...
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       <div>
         <div className="text-rm-teal font-sans text-xs uppercase tracking-widest mb-1">Step 01</div>
-        <h1 className="text-4xl font-bold text-rm-text mb-1">Post a Job</h1>
+        <h1 className="text-4xl font-bold text-rm-text mb-1">{editId ? 'Continue Draft' : 'Post a Job'}</h1>
         <p className="text-rm-muted">Answer the brief — we'll use these to power the AI shortlist.</p>
       </div>
 
@@ -93,7 +124,7 @@ export function PostJob() {
           Save as draft
         </Button>
         <Button onClick={() => submit(true)} disabled={loading || !canSubmit}>
-          {loading ? 'Posting...' : <><Sparkles size={15} />Post to LinkedIn</>}
+          {loading ? 'Posting...' : <><Sparkles size={15} />Post Job</>}
         </Button>
       </div>
     </div>
