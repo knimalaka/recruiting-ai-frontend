@@ -73,10 +73,12 @@ export function NavBar() {
 
       {/* Logo strip */}
       <div className="px-5 py-5 flex-shrink-0">
-        <div className="text-white font-heading font-bold text-lg tracking-tight leading-none">
-          Raketman<sup className="text-[9px] align-super ml-0.5 text-rm-teal">™</sup>
-        </div>
-        <div className="text-rm-teal text-[10px] font-sans uppercase tracking-widest mt-1.5 opacity-70">
+        <img
+          src="/raketman-logo-white.png"
+          alt="Raketman"
+          className="h-6 w-auto object-contain"
+        />
+        <div className="text-rm-teal text-[10px] font-sans uppercase tracking-widest mt-2 opacity-70">
           HirePulse AI
         </div>
       </div>

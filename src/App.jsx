@@ -10,9 +10,9 @@ export default function App() {
   return (
     <JobProvider>
       <BrowserRouter>
-        <div className="flex min-h-screen bg-rm-bg">
+        <div className="flex min-h-screen rm-icon-bg">
           <NavBar />
-          <main className="flex-1 p-10 max-w-4xl overflow-y-auto bg-rm-bg">
+          <main className="flex-1 p-10 max-w-4xl overflow-y-auto">
             <Routes>
               <Route path="/post-job"   element={<PostJob />} />
               <Route path="/shortlist"  element={<Shortlist />} />
