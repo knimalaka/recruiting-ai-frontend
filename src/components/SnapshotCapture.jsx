@@ -4,57 +4,32 @@ import { Camera, RefreshCw, Check, X, Loader2 } from 'lucide-react';
 
 const FRAME_COUNT = 5;
 const FRAME_INTERVAL_MS = 800;
-const CAPTURE_WIDTH = 812;
+const CAPTURE_WIDTH = 512;
 
 /**
- * Detect the largest face, crop a tight square around it (1.8× face size),
- * staying fully within the image bounds — i.e. never reaching outside the
- * Teams video tile into toolbar/chrome areas.
- * Falls back to centre-square if FaceDetector is unavailable or finds nothing.
+ * Crop a tight square from base64 JPEG using a face bounding box returned by
+ * Claude (face = {x,y,w,h} as 0-1 fractions of the image).
+ * Uses 1.3× the face size to include some forehead/chin padding.
  */
-async function faceCropFrame(base64) {
+function cropToFace(base64, face) {
   return new Promise(resolve => {
     const img = new Image();
-    img.onload = async () => {
-      const centreSquare = () => {
-        const side = Math.min(img.width, img.height);
-        const sx = Math.round((img.width  - side) / 2);
-        const sy = Math.round((img.height - side) / 2);
-        const scale = Math.min(1, CAPTURE_WIDTH / side);
-        const c = document.createElement('canvas');
-        c.width = c.height = Math.round(side * scale);
-        c.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
-      };
+    img.onload = () => {
+      const faceW = face.w * img.width;
+      const faceH = face.h * img.height;
+      const side  = Math.round(Math.max(faceW, faceH) * 1.3);
+      const cx    = (face.x + face.w / 2) * img.width;
+      const cy    = (face.y + face.h / 2) * img.height;
 
-      if (!('FaceDetector' in window)) { centreSquare(); return; }
+      const sx    = Math.max(0, Math.min(Math.round(cx - side / 2), img.width  - side));
+      const sy    = Math.max(0, Math.min(Math.round(cy - side / 2), img.height - side));
+      const clamp = Math.min(side, img.width - sx, img.height - sy);
 
-      try {
-        const faces = await new window.FaceDetector({ fastMode: false }).detect(img);
-        if (!faces.length) { centreSquare(); return; }
-
-        // Largest face = the candidate
-        const bb = faces.reduce((best, f) =>
-          f.boundingBox.width * f.boundingBox.height > best.boundingBox.width * best.boundingBox.height
-            ? f : best
-        ).boundingBox;
-
-        // 1.8× gives head + shoulders without spilling into Teams chrome
-        const side = Math.round(Math.max(bb.width, bb.height) * 1.8);
-        const cx   = bb.x + bb.width  / 2;
-        const cy   = bb.y + bb.height / 2;
-
-        // Clamp so the square never goes outside the captured image
-        const sx = Math.max(0, Math.min(Math.round(cx - side / 2), img.width  - side));
-        const sy = Math.max(0, Math.min(Math.round(cy - side / 2), img.height - side));
-        const clamp = Math.min(side, img.width - sx, img.height - sy);
-
-        const scale = Math.min(1, CAPTURE_WIDTH / clamp);
-        const c = document.createElement('canvas');
-        c.width = c.height = Math.round(clamp * scale);
-        c.getContext('2d').drawImage(img, sx, sy, clamp, clamp, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
-      } catch { centreSquare(); }
+      const scale = Math.min(1, CAPTURE_WIDTH / clamp);
+      const c = document.createElement('canvas');
+      c.width = c.height = Math.round(clamp * scale);
+      c.getContext('2d').drawImage(img, sx, sy, clamp, clamp, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
     };
     img.src = `data:image/jpeg;base64,${base64}`;
   });
@@ -109,16 +84,15 @@ export function SnapshotCapture({ candidateId, candidateName, onComplete, onClos
 
     setPhase('analysing');
 
-    let frames;
     try {
-      frames = await Promise.all(rawFrames.map(f => faceCropFrame(f)));
-    } catch {
-      frames = rawFrames;
-    }
-
-    try {
-      const { bestFrame } = await api.post('/snapshots/evaluate', { frames });
-      setPreview(bestFrame);
+      const { bestIndex, face } = await api.post('/snapshots/evaluate', { frames: rawFrames });
+      const raw = rawFrames[bestIndex ?? 0];
+      // If Claude located the face, crop to it; otherwise crop the center square
+      // skipping the top 12% (Teams toolbar area)
+      const finalFrame = face
+        ? await cropToFace(raw, face)
+        : await cropToFace(raw, { x: 0.2, y: 0.14, w: 0.6, h: 0.72 });
+      setPreview(finalFrame);
       setPhase('preview');
     } catch (e) {
       setPhase('idle');
