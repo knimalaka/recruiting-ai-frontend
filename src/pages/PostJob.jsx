@@ -8,17 +8,6 @@ import { Badge } from '../components/Badge';
 import { Sparkles, ExternalLink, CheckCircle2, Loader2 } from 'lucide-react';
 import { useJobContext } from '../context/JobContext';
 
-const QUESTIONS = [
-  { id: 'role',          label: 'Role & level',               type: 'text',     placeholder: 'e.g. Senior Backend Engineer (IC4), Platform team' },
-  { id: 'must_haves',    label: 'Must-have skills',           type: 'textarea', placeholder: 'e.g. Go in production, distributed systems, on-call experience', rows: 2, required: true },
-  { id: 'nice_to_haves', label: 'Nice-to-haves',              type: 'textarea', placeholder: 'e.g. fintech background, open-source contributions', rows: 2 },
-  { id: 'deal_breakers', label: 'Deal-breakers',              type: 'textarea', placeholder: 'e.g. under 5 years experience, no production systems', rows: 2 },
-  { id: 'experience',    label: 'Years of experience',        type: 'text',     placeholder: 'e.g. 5+ required, ideal 7–10' },
-  { id: 'domain',        label: 'Domain / industry',          type: 'text',     placeholder: 'e.g. fintech preferred, not required' },
-  { id: 'logistics',     label: 'Location, remote, comp',     type: 'textarea', placeholder: 'e.g. Colombo hybrid, LKR 500k–700k', rows: 2 },
-  { id: 'soft',          label: 'Culture & soft signals',     type: 'textarea', placeholder: 'e.g. mentors juniors, Raketmania spirit', rows: 2 },
-  { id: 'weighting',     label: 'Shortlist size & weighting', type: 'text',     placeholder: 'e.g. top 5, skills 60% / trajectory 30%' },
-];
 
 export function PostJob() {
   const { setActiveJobId, refresh } = useJobContext();
@@ -107,14 +96,40 @@ export function PostJob() {
         <p className="text-rm-muted">Answer the brief — we'll use these to power the AI shortlist.</p>
       </div>
 
-      <Card className="space-y-5 shadow-gray-800 shadow-[0_0_20px_rgba(0,0,0,0.1)]">
-        <Input label="Job title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior Backend Engineer" required />
-        {QUESTIONS.map(q => (
-          <Input key={q.id} label={q.label} type={q.type} rows={q.rows} required={q.required}
-            value={intake[q.id] || ''} onChange={e => upd(q.id, e.target.value)} placeholder={q.placeholder} />
-        ))}
-        <Input label="Job description" rows={10} value={jd} onChange={e => setJd(e.target.value)}
-          placeholder="Paste the full JD — requirements, responsibilities, nice-to-haves..." required />
+      <Card className="shadow-gray-800 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          {/* Job title — full width */}
+          <div className="lg:col-span-2">
+            <Input label="Job title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior Backend Engineer" required />
+          </div>
+
+          {/* Role & level | Years of experience */}
+          <Input label="Role & level" value={intake.role || ''} onChange={e => upd('role', e.target.value)} placeholder="e.g. Senior Backend Engineer (IC4), Platform team" />
+          <Input label="Years of experience" value={intake.experience || ''} onChange={e => upd('experience', e.target.value)} placeholder="e.g. 5+ required, ideal 7–10" />
+
+          {/* Must-haves | Nice-to-haves */}
+          <Input label="Must-have skills" type="textarea" rows={3} required value={intake.must_haves || ''} onChange={e => upd('must_haves', e.target.value)} placeholder="e.g. Go in production, distributed systems, on-call experience" />
+          <Input label="Nice-to-haves" type="textarea" rows={3} value={intake.nice_to_haves || ''} onChange={e => upd('nice_to_haves', e.target.value)} placeholder="e.g. fintech background, open-source contributions" />
+
+          {/* Deal-breakers | Domain */}
+          <Input label="Deal-breakers" type="textarea" rows={3} value={intake.deal_breakers || ''} onChange={e => upd('deal_breakers', e.target.value)} placeholder="e.g. under 5 years experience, no production systems" />
+          <Input label="Domain / industry" value={intake.domain || ''} onChange={e => upd('domain', e.target.value)} placeholder="e.g. fintech preferred, not required" />
+
+          {/* Location | Culture */}
+          <Input label="Location, remote, comp" type="textarea" rows={2} value={intake.logistics || ''} onChange={e => upd('logistics', e.target.value)} placeholder="e.g. Colombo hybrid, LKR 500k–700k" />
+          <Input label="Culture & soft signals" type="textarea" rows={2} value={intake.soft || ''} onChange={e => upd('soft', e.target.value)} placeholder="e.g. mentors juniors, Raketmania spirit" />
+
+          {/* Shortlist weighting — half width */}
+          <Input label="Shortlist size & weighting" value={intake.weighting || ''} onChange={e => upd('weighting', e.target.value)} placeholder="e.g. top 5, skills 60% / trajectory 30%" />
+
+          {/* Job description — full width */}
+          <div className="lg:col-span-2">
+            <Input label="Job description" rows={10} value={jd} onChange={e => setJd(e.target.value)}
+              placeholder="Paste the full JD — requirements, responsibilities, nice-to-haves..." required />
+          </div>
+
+        </div>
       </Card>
 
       {error && <p className="text-rm-pink text-sm font-mono">{error}</p>}
