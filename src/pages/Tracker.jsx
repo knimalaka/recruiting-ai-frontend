@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -27,11 +27,42 @@ function ScoreRing({ score }) {
 }
 
 function CandidateAvatar({ snapshotUrl, score }) {
+  const [zoomed, setZoomed] = useState(false);
+  const imgRef = useRef(null);
+
   if (snapshotUrl) {
     return (
-      <div className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 border-2 border-rm-teal">
-        <img src={snapshotUrl} alt="Candidate" className="w-full h-full object-cover" />
-      </div>
+      <>
+        <div
+          className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 border-2 border-rm-teal cursor-zoom-in"
+          onClick={() => setZoomed(true)}
+          title="Click to enlarge"
+        >
+          <img src={snapshotUrl} alt="Candidate" className="w-full h-full object-cover" />
+        </div>
+
+        {zoomed && (
+          <div
+            className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6"
+            onClick={() => setZoomed(false)}
+          >
+            <img
+              ref={imgRef}
+              src={snapshotUrl}
+              alt="Candidate enlarged"
+              className="max-w-sm max-h-[80vh] rounded-full object-cover border-4 border-rm-teal shadow-2xl"
+              style={{ animation: 'zoomIn 0.2s ease forwards' }}
+              onClick={e => e.stopPropagation()}
+            />
+            <style>{`
+              @keyframes zoomIn {
+                from { transform: scale(0.75); opacity: 0; }
+                to   { transform: scale(1);    opacity: 1; }
+              }
+            `}</style>
+          </div>
+        )}
+      </>
     );
   }
   return <ScoreRing score={score} />;
