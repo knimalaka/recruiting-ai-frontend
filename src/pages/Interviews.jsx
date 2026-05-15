@@ -6,7 +6,8 @@ import { Input } from '../components/Input';
 import { Badge } from '../components/Badge';
 import { JobSelector } from '../components/JobSelector';
 import { useJobContext } from '../context/JobContext';
-import { Calendar, ExternalLink, Check, Loader2, AlertCircle, X, Video } from 'lucide-react';
+import { Calendar, ExternalLink, Check, Loader2, AlertCircle, X, Video, Camera } from 'lucide-react';
+import { SnapshotCapture } from '../components/SnapshotCapture';
 
 function extractEmailFromCv(text) {
   if (!text) return '';
@@ -27,6 +28,7 @@ export function Interviews() {
   const [plannedInterviews, setPlannedInterviews] = useState([]);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [msConnected, setMsConnected] = useState(false);
+  const [captureTarget, setCaptureTarget] = useState(null);
 
   useEffect(() => {
     api.get('/auth/microsoft/status').then(d => setMsConnected(d.connected)).catch(() => {});
@@ -48,6 +50,16 @@ export function Interviews() {
       // silently ignore
     }
     setDrawerLoading(false);
+  };
+
+  const liveInterview = () => {
+    const now = Date.now();
+    return plannedInterviews.find(iv => {
+      if (iv.status !== 'SCHEDULED') return false;
+      const start = new Date(iv.scheduledAt).getTime();
+      const end   = start + iv.durationMinutes * 60_000;
+      return now >= start && now <= end;
+    }) ?? null;
   };
 
   const upd = (k, v) => setForm(p => ({ ...p, [k]: v }));
@@ -126,6 +138,30 @@ export function Interviews() {
 
       {!jobId && <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">⚠ No active job. Go to Post Job first.</div>}
 
+      {/* Auto-prompt: show when an interview is currently live and has no snapshot */}
+      {(() => {
+        const live = liveInterview();
+        if (!live) return null;
+        const candidate = candidates.find(c => c.id === live.candidateId);
+        if (!candidate || candidate.snapshotUrl) return null;
+        return (
+          <div className="flex items-center justify-between bg-rm-tealLt border border-rm-teal rounded-rm px-4 py-3">
+            <div className="flex items-center gap-2 text-sm">
+              <Camera size={16} className="text-rm-teal" />
+              <span className="text-rm-text font-medium">
+                Interview with <strong>{live.candidate.fullName}</strong> is live — capture a snapshot now
+              </span>
+            </div>
+            <button
+              onClick={() => setCaptureTarget({ id: live.candidateId, fullName: live.candidate.fullName })}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded text-xs font-bold uppercase tracking-widest bg-rm-teal text-white hover:bg-rm-tealDk transition-colors whitespace-nowrap"
+            >
+              <Camera size={12} /> Capture Now
+            </button>
+          </div>
+        );
+      })()}
+
       <div className="grid grid-cols-5 gap-6">
         {/* Candidate list */}
         <div className="col-span-2 space-y-2">
@@ -146,7 +182,16 @@ export function Interviews() {
                     <span className="text-rm-muted text-xs font-mono">{c.overallScore ?? '–'}/100</span>
                   </div>
                 </div>
-                {c.interviews?.length > 0 && <Check size={14} className="text-rm-teal flex-shrink-0 mt-0.5" />}
+                <div className="flex items-center gap-1.5">
+                  {c.interviews?.length > 0 && <Check size={14} className="text-rm-teal flex-shrink-0" />}
+                  <button
+                    onClick={e => { e.stopPropagation(); setCaptureTarget({ id: c.id, fullName: c.fullName }); }}
+                    className="text-rm-muted hover:text-rm-teal transition-colors flex-shrink-0"
+                    title="Take snapshot"
+                  >
+                    <Camera size={14} />
+                  </button>
+                </div>
               </div>
             </button>
           ))}
@@ -275,6 +320,15 @@ export function Interviews() {
             </div>
           </div>
         </>
+      )}
+
+      {captureTarget && (
+        <SnapshotCapture
+          candidateId={captureTarget.id}
+          candidateName={captureTarget.fullName}
+          onComplete={() => setCaptureTarget(null)}
+          onClose={() => setCaptureTarget(null)}
+        />
       )}
     </div>
   );

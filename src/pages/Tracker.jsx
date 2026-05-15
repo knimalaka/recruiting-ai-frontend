@@ -1,37 +1,76 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '../api/client';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Input } from '../components/Input';
 import { JobSelector } from '../components/JobSelector';
+import { SnapshotCapture } from '../components/SnapshotCapture';
 import { useJobContext } from '../context/JobContext';
-import { Check, Loader2, Star, FileText, Calendar, AlertCircle } from 'lucide-react';
+import { Check, Loader2, Star, FileText, Calendar, AlertCircle, Camera } from 'lucide-react';
 
-function ScoreRing({ score }) {
-  const r = 28, c = 2 * Math.PI * r;
-  const pct = score != null ? score / 100 : 0;
+
+function initials(name) {
+  const parts = (name ?? '').trim().split(/\s+/);
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : (parts[0]?.[0] ?? '?').toUpperCase();
+}
+
+function CandidateAvatar({ snapshotUrl, name }) {
+  const [zoomed, setZoomed] = useState(false);
+  const imgRef = useRef(null);
+
+  if (snapshotUrl) {
+    return (
+      <>
+        <div
+          className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 border-2 border-rm-teal cursor-zoom-in"
+          onClick={() => setZoomed(true)}
+          title="Click to enlarge"
+        >
+          <img src={snapshotUrl} alt="Candidate" className="w-full h-full object-cover" />
+        </div>
+
+        {zoomed && (
+          <div
+            className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6"
+            onClick={() => setZoomed(false)}
+          >
+            <img
+              ref={imgRef}
+              src={snapshotUrl}
+              alt="Candidate enlarged"
+              className="max-w-sm max-h-[80vh] rounded-full object-cover border-4 border-rm-teal shadow-2xl"
+              style={{ animation: 'zoomIn 0.2s ease forwards' }}
+              onClick={e => e.stopPropagation()}
+            />
+            <style>{`
+              @keyframes zoomIn {
+                from { transform: scale(0.75); opacity: 0; }
+                to   { transform: scale(1);    opacity: 1; }
+              }
+            `}</style>
+          </div>
+        )}
+      </>
+    );
+  }
   return (
-    <svg width="72" height="72" viewBox="0 0 72 72" className="flex-shrink-0">
-      <circle cx="36" cy="36" r={r} fill="none" stroke="#EFEFEF" strokeWidth="5" />
-      <circle cx="36" cy="36" r={r} fill="none" stroke="#43EFCE" strokeWidth="5"
-        strokeDasharray={c} strokeDashoffset={c - pct * c}
-        strokeLinecap="round" transform="rotate(-90 36 36)" />
-      <text x="36" y="36" textAnchor="middle" dominantBaseline="central"
-        fill="#000000" fontSize="14" fontWeight="700" fontFamily="Inter, sans-serif">
-        {score ?? '–'}
-      </text>
-    </svg>
+    <div className="w-[72px] h-[72px] rounded-full flex-shrink-0 bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center">
+      <span className="text-rm-purple font-bold text-xl select-none">{initials(name)}</span>
+    </div>
   );
 }
 
 export function Tracker() {
   const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
-  const [local, setLocal] = useState({});
-  const [saving, setSaving] = useState({});
-  const [saved, setSaved] = useState({});
-  const [error, setError] = useState('');
+  const [local, setLocal]     = useState({});
+  const [saving, setSaving]   = useState({});
+  const [saved, setSaved]     = useState({});
+  const [error, setError]     = useState('');
+  const [captureTarget, setCaptureTarget] = useState(null);
 
   useEffect(() => {
     if (!jobId) return;
@@ -60,6 +99,14 @@ export function Tracker() {
     setSaving(p => ({ ...p, [id]: false }));
   };
 
+  const handleSnapshotComplete = (snapshotUrl) => {
+    if (!captureTarget) return;
+    setCandidates(prev => prev.map(c =>
+      c.id === captureTarget.id ? { ...c, snapshotUrl } : c
+    ));
+    setCaptureTarget(null);
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -78,7 +125,7 @@ export function Tracker() {
           <Card key={c.id} className="space-y-5 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
-              <ScoreRing score={c.overallScore} />
+              <CandidateAvatar snapshotUrl={c.snapshotUrl} name={c.fullName} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="w-6 h-6 rounded bg-rm-purpleLt border border-rm-purple flex items-center justify-center text-rm-purple text-xs font-bold">{i + 1}</div>
@@ -99,12 +146,22 @@ export function Tracker() {
                 {c.rationale && <p className="text-rm-muted text-sm italic mt-2 border-l-2 border-rm-purple pl-3">{c.rationale}</p>}
               </div>
 
-              {/* Interview mark preview */}
-              <div className="text-right flex-shrink-0">
-                <div className={`text-4xl font-bold leading-none ${local[c.id]?.interviewMark ? 'text-rm-text' : 'text-rm-border'}`}>
-                  {local[c.id]?.interviewMark || '–'}
+              {/* Right: interview mark + snapshot button */}
+              <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                <div className="text-right">
+                  <div className={`text-4xl font-bold leading-none ${local[c.id]?.interviewMark ? 'text-rm-text' : 'text-rm-border'}`}>
+                    {local[c.id]?.interviewMark || '–'}
+                  </div>
+                  <div className="text-rm-muted font-mono text-[10px] uppercase tracking-widest">interview mark</div>
                 </div>
-                <div className="text-rm-muted font-mono text-[10px] uppercase tracking-widest">interview mark</div>
+                <button
+                  onClick={() => setCaptureTarget({ id: c.id, fullName: c.fullName })}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-bold uppercase tracking-widest border border-rm-teal text-rm-teal hover:bg-rm-teal hover:text-white transition-colors"
+                  title={c.snapshotUrl ? 'Retake snapshot' : 'Take snapshot'}
+                >
+                  <Camera size={11} />
+                  {c.snapshotUrl ? 'Retake' : 'Snapshot'}
+                </button>
               </div>
             </div>
 
@@ -133,6 +190,15 @@ export function Tracker() {
           <p className="text-rm-muted text-sm">No interviews scheduled yet. Go to Interviews to schedule one.</p>
         )}
       </div>
+
+      {captureTarget && (
+        <SnapshotCapture
+          candidateId={captureTarget.id}
+          candidateName={captureTarget.fullName}
+          onComplete={handleSnapshotComplete}
+          onClose={() => setCaptureTarget(null)}
+        />
+      )}
     </div>
   );
 }
