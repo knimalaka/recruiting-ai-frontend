@@ -210,7 +210,7 @@ export function Interviews() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            <div className="flex-1 overflow-y-auto px-6 pt-4 pb-10 space-y-4">
               {drawerLoading && (
                 <div className="flex items-center gap-2 text-rm-muted text-sm">
                   <Loader2 size={14} className="animate-spin" />Loading...
