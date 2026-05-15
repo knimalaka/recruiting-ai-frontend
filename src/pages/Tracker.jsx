@@ -5,8 +5,9 @@ import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Input } from '../components/Input';
 import { JobSelector } from '../components/JobSelector';
+import { SnapshotCapture } from '../components/SnapshotCapture';
 import { useJobContext } from '../context/JobContext';
-import { Check, Loader2, Star, FileText, Calendar, AlertCircle } from 'lucide-react';
+import { Check, Loader2, Star, FileText, Calendar, AlertCircle, Camera } from 'lucide-react';
 
 function ScoreRing({ score }) {
   const r = 28, c = 2 * Math.PI * r;
@@ -25,13 +26,25 @@ function ScoreRing({ score }) {
   );
 }
 
+function CandidateAvatar({ snapshotUrl, score }) {
+  if (snapshotUrl) {
+    return (
+      <div className="w-[72px] h-[72px] rounded-full overflow-hidden flex-shrink-0 border-2 border-rm-teal">
+        <img src={snapshotUrl} alt="Candidate" className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+  return <ScoreRing score={score} />;
+}
+
 export function Tracker() {
   const { activeJobId: jobId } = useJobContext();
   const [candidates, setCandidates] = useState([]);
-  const [local, setLocal] = useState({});
-  const [saving, setSaving] = useState({});
-  const [saved, setSaved] = useState({});
-  const [error, setError] = useState('');
+  const [local, setLocal]     = useState({});
+  const [saving, setSaving]   = useState({});
+  const [saved, setSaved]     = useState({});
+  const [error, setError]     = useState('');
+  const [captureTarget, setCaptureTarget] = useState(null);
 
   useEffect(() => {
     if (!jobId) return;
@@ -60,6 +73,14 @@ export function Tracker() {
     setSaving(p => ({ ...p, [id]: false }));
   };
 
+  const handleSnapshotComplete = (snapshotUrl) => {
+    if (!captureTarget) return;
+    setCandidates(prev => prev.map(c =>
+      c.id === captureTarget.id ? { ...c, snapshotUrl } : c
+    ));
+    setCaptureTarget(null);
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -78,7 +99,7 @@ export function Tracker() {
           <Card key={c.id} className="space-y-5 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
-              <ScoreRing score={c.overallScore} />
+              <CandidateAvatar snapshotUrl={c.snapshotUrl} score={c.overallScore} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="w-6 h-6 rounded bg-rm-purpleLt border border-rm-purple flex items-center justify-center text-rm-purple text-xs font-bold">{i + 1}</div>
@@ -99,12 +120,22 @@ export function Tracker() {
                 {c.rationale && <p className="text-rm-muted text-sm italic mt-2 border-l-2 border-rm-purple pl-3">{c.rationale}</p>}
               </div>
 
-              {/* Interview mark preview */}
-              <div className="text-right flex-shrink-0">
-                <div className={`text-4xl font-bold leading-none ${local[c.id]?.interviewMark ? 'text-rm-text' : 'text-rm-border'}`}>
-                  {local[c.id]?.interviewMark || '–'}
+              {/* Right: interview mark + snapshot button */}
+              <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                <div className="text-right">
+                  <div className={`text-4xl font-bold leading-none ${local[c.id]?.interviewMark ? 'text-rm-text' : 'text-rm-border'}`}>
+                    {local[c.id]?.interviewMark || '–'}
+                  </div>
+                  <div className="text-rm-muted font-mono text-[10px] uppercase tracking-widest">interview mark</div>
                 </div>
-                <div className="text-rm-muted font-mono text-[10px] uppercase tracking-widest">interview mark</div>
+                <button
+                  onClick={() => setCaptureTarget({ id: c.id, fullName: c.fullName })}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-bold uppercase tracking-widest border border-rm-teal text-rm-teal hover:bg-rm-teal hover:text-white transition-colors"
+                  title={c.snapshotUrl ? 'Retake snapshot' : 'Take snapshot'}
+                >
+                  <Camera size={11} />
+                  {c.snapshotUrl ? 'Retake' : 'Snapshot'}
+                </button>
               </div>
             </div>
 
@@ -133,6 +164,15 @@ export function Tracker() {
           <p className="text-rm-muted text-sm">No interviews scheduled yet. Go to Interviews to schedule one.</p>
         )}
       </div>
+
+      {captureTarget && (
+        <SnapshotCapture
+          candidateId={captureTarget.id}
+          candidateName={captureTarget.fullName}
+          onComplete={handleSnapshotComplete}
+          onClose={() => setCaptureTarget(null)}
+        />
+      )}
     </div>
   );
 }
