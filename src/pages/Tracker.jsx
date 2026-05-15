@@ -9,24 +9,15 @@ import { SnapshotCapture } from '../components/SnapshotCapture';
 import { useJobContext } from '../context/JobContext';
 import { Check, Loader2, Star, FileText, Calendar, AlertCircle, Camera } from 'lucide-react';
 
-function ScoreRing({ score }) {
-  const r = 28, c = 2 * Math.PI * r;
-  const pct = score != null ? score / 100 : 0;
-  return (
-    <svg width="72" height="72" viewBox="0 0 72 72" className="flex-shrink-0">
-      <circle cx="36" cy="36" r={r} fill="none" stroke="#EFEFEF" strokeWidth="5" />
-      <circle cx="36" cy="36" r={r} fill="none" stroke="#43EFCE" strokeWidth="5"
-        strokeDasharray={c} strokeDashoffset={c - pct * c}
-        strokeLinecap="round" transform="rotate(-90 36 36)" />
-      <text x="36" y="36" textAnchor="middle" dominantBaseline="central"
-        fill="#000000" fontSize="14" fontWeight="700" fontFamily="Inter, sans-serif">
-        {score ?? '–'}
-      </text>
-    </svg>
-  );
+
+function initials(name) {
+  const parts = (name ?? '').trim().split(/\s+/);
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : (parts[0]?.[0] ?? '?').toUpperCase();
 }
 
-function CandidateAvatar({ snapshotUrl, score }) {
+function CandidateAvatar({ snapshotUrl, name }) {
   const [zoomed, setZoomed] = useState(false);
   const imgRef = useRef(null);
 
@@ -65,7 +56,11 @@ function CandidateAvatar({ snapshotUrl, score }) {
       </>
     );
   }
-  return <ScoreRing score={score} />;
+  return (
+    <div className="w-[72px] h-[72px] rounded-full flex-shrink-0 bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center">
+      <span className="text-rm-purple font-bold text-xl select-none">{initials(name)}</span>
+    </div>
+  );
 }
 
 export function Tracker() {
@@ -130,7 +125,7 @@ export function Tracker() {
           <Card key={c.id} className="space-y-5 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
             {/* Header row */}
             <div className="flex items-start gap-4 flex-wrap">
-              <CandidateAvatar snapshotUrl={c.snapshotUrl} score={c.overallScore} />
+              <CandidateAvatar snapshotUrl={c.snapshotUrl} name={c.fullName} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="w-6 h-6 rounded bg-rm-purpleLt border border-rm-purple flex items-center justify-center text-rm-purple text-xs font-bold">{i + 1}</div>
