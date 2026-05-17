@@ -5,6 +5,7 @@ import { PostJob } from './pages/PostJob';
 import { Shortlist } from './pages/Shortlist';
 import { Interviews } from './pages/Interviews';
 import { Tracker } from './pages/Tracker';
+import { ChatWidget } from './components/ChatWidget';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
             </Routes>
           </main>
         </div>
+        <ChatWidget />
       </BrowserRouter>
     </JobProvider>
   );
