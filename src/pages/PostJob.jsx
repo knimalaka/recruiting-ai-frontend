@@ -92,7 +92,7 @@ export function PostJob() {
     <div className="space-y-8">
       <div>
         <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Step 01</div>
-        <h1 className="text-4xl font-bold text-rm-text mb-1">{editId ? 'Continue Draft' : 'Post a Job'}</h1>
+        <h1 className="text-4xl font-bold text-rm-text mb-1">{editId ? 'Continue Draft' : 'Post Jobs'}</h1>
         <p className="text-rm-muted">Answer the brief — we'll use these to power the AI shortlist.</p>
       </div>
 
