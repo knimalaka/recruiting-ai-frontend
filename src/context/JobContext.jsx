@@ -11,6 +11,7 @@ export function JobProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    if (window.location.pathname === '/login') { setLoading(false); return; }
     try {
       const data = await api.get('/jobs');
       setJobs(data);
