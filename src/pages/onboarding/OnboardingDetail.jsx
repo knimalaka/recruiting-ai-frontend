@@ -22,14 +22,57 @@ const DEPTS = [
   { key: 'SALES',      label: 'Sales' },
 ];
 
-const PERSONAL_FIELDS = [
-  { key: 'name_surname', label: 'Name & Surname' },
-  { key: 'street_number', label: 'Street & Number' },
-  { key: 'postal_number', label: 'Postal Number' },
-  { key: 'telephone_number', label: 'Telephone Number' },
-  { key: 'cell_phone', label: 'Cell Phone' },
-  { key: 'private_email', label: 'Private Email' },
-  { key: 'date_of_birth', label: 'Date of Birth' },
+const PERSONAL_SECTIONS = [
+  {
+    title: 'Personal',
+    fields: [
+      { key: 'name_surname',       label: 'Name & Surname' },
+      { key: 'street_number',      label: 'Street & Number' },
+      { key: 'postal_number',      label: 'Postal Number & Residence' },
+      { key: 'telephone_number',   label: 'Telephone Number' },
+      { key: 'cell_phone',         label: 'Cell Phone' },
+      { key: 'private_email',      label: 'Private Email' },
+      { key: 'date_of_birth',      label: 'Date of Birth (DD/MM/YY)' },
+      { key: 'birthplace',         label: 'Birthplace' },
+      { key: 'marital_status',     label: 'Marital Status' },
+      { key: 'nationality',        label: 'Nationality' },
+      { key: 'passport_ni_number', label: 'Passport / NI Number' },
+    ]
+  },
+  {
+    title: 'Partner & Family',
+    fields: [
+      { key: 'name_partner',         label: 'Name Partner' },
+      { key: 'birth_date_partner',   label: 'Birth Date of Partner' },
+      { key: 'profession_partner',   label: 'Profession of Partner' },
+      { key: 'kids',                 label: 'Kids (name & date of birth)' },
+      { key: 'dependants',           label: 'Names of People Depending on You' },
+    ]
+  },
+  {
+    title: 'Banking',
+    fields: [
+      { key: 'bank_account_holder', label: 'Bank Card Holder Name' },
+      { key: 'bank_account_number', label: 'Bank Account Number' },
+      { key: 'bic_code',            label: 'BIC Code' },
+    ]
+  },
+  {
+    title: 'Work & Education',
+    fields: [
+      { key: 'emergency_contact',     label: 'Emergency Contact' },
+      { key: 'monizze_card',          label: 'Monizze Card?' },
+      { key: 'home_work_km',          label: 'Home–Work km (single travel)' },
+      { key: 'study_certificate',     label: 'Study Certificate (highest degree)' },
+      { key: 'date_finished_school',  label: 'Date Finished School (DD/MM/YY)' },
+    ]
+  },
+  {
+    title: 'Introduction',
+    fields: [
+      { key: 'introduce_yourself', label: 'Introduce Yourself to New Colleagues', multiline: true },
+    ]
+  },
 ];
 
 function JsonForm({ data = {}, onChange, disabled }) {
@@ -211,14 +254,33 @@ export function OnboardingDetail() {
         </div>
 
         {activeTab === 'PERSONAL' ? (
-          <div className="space-y-3">
-            {PERSONAL_FIELDS.map(({ key, label }) => (
-              <Input
-                key={key}
-                label={label}
-                value={localData['PERSONAL']?.[key] ?? ''}
-                onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
-              />
+          <div className="space-y-6">
+            {PERSONAL_SECTIONS.map(({ title, fields }) => (
+              <div key={title}>
+                <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted mb-3 pb-1 border-b border-rm-border">{title}</div>
+                <div className="space-y-3">
+                  {fields.map(({ key, label, multiline }) => (
+                    multiline ? (
+                      <div key={key}>
+                        <label className="block text-xs font-mono text-rm-muted uppercase tracking-widest mb-1">{label}</label>
+                        <textarea
+                          rows={3}
+                          value={localData['PERSONAL']?.[key] ?? ''}
+                          onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
+                          className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text resize-none"
+                        />
+                      </div>
+                    ) : (
+                      <Input
+                        key={key}
+                        label={label}
+                        value={localData['PERSONAL']?.[key] ?? ''}
+                        onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
+                      />
+                    )
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         ) : (
