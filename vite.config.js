@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': { target: 'http://localhost:3001', changeOrigin: true, rewrite: p => p.replace(/^\/api/, '') },
+      '/api': { target: process.env.VITE_API_URL || 'http://localhost:3001', changeOrigin: true, rewrite: p => p.replace(/^\/api/, '') },
     },
   },
 });
+  

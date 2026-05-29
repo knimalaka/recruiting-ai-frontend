@@ -69,12 +69,12 @@ export function PostJob() {
             <span className="text-rm-text font-medium">{saved.title}</span>
             <Badge label={saved.status} />
           </div>
-          {saved.linkedinPostUrl && (
+          {/* {saved.linkedinPostUrl && (
             <a href={saved.linkedinPostUrl} target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-rm-purple text-sm hover:opacity-70 transition-opacity">
               <ExternalLink size={13} />View on LinkedIn
             </a>
-          )}
+          )} */}
           <p className="text-rm-muted text-sm">Head to Shortlist to upload candidate CVs.</p>
         </div>
       </Card>

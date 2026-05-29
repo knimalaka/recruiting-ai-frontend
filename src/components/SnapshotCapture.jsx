@@ -4,7 +4,7 @@ import { Camera, RefreshCw, Check, X, Loader2 } from 'lucide-react';
 
 const FRAME_COUNT = 5;
 const FRAME_INTERVAL_MS = 800;
-const CAPTURE_WIDTH = 512;
+const CAPTURE_WIDTH = 700;
 
 /**
  * Crop a tight square from base64 JPEG using a face bounding box returned by
