@@ -47,12 +47,12 @@ export function Welcome() {
   const firstName = user?.name?.split(' ')[0] ?? '';
 
   return (
-    <div className="min-h-screen bg-rm-bg flex flex-col">
+    <div className="min-h-screen rm-icon-bg flex flex-col">
       {/* Top bar */}
       <header className="flex items-center justify-between px-8 py-4 border-b border-rm-border bg-rm-black">
         <div>
-          <span className="text-white font-bold text-lg font-heading">HR System</span>
-          <span className="text-rm-muted text-xs font-mono ml-3">by Raketman</span>
+          <span className="text-white font-bold text-lg font-heading tracking-tight">HR with Anne-Aymone</span>
+          <span className="text-rm-muted text-[10px] font-condensed uppercase tracking-widest ml-3">by Raketman</span>
         </div>
         {user && (
           <div className="flex items-center gap-3">
@@ -74,7 +74,7 @@ export function Welcome() {
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-2xl">
           <div className="mb-10 text-center">
-            <h1 className="text-4xl font-bold text-rm-text font-heading mb-2">
+            <h1 className="text-5xl font-bold text-rm-text font-heading tracking-tight mb-2">
               Welcome back{firstName ? `, ${firstName}` : ''}
             </h1>
             <p className="text-rm-muted text-sm">Select a module to get started</p>

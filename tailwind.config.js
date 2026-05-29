@@ -24,7 +24,7 @@ export default {
         },
       },
       fontFamily: {
-        heading:   ['Franie', 'Futura', 'Inter', 'system-ui', 'sans-serif'],
+        heading:   ['Franie', '"Plus Jakarta Sans"', 'Futura', 'Inter', 'system-ui', 'sans-serif'],
         sans:      ['Inter', 'Calibri', 'system-ui', 'sans-serif'],
         mono:      ['JetBrains Mono', 'Fira Code', 'monospace'],
         condensed: ['"Barlow Condensed"', '"Bebas Neue"', 'Impact', 'system-ui', 'sans-serif'],

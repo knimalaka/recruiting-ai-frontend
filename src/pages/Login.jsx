@@ -5,11 +5,11 @@ export function Login() {
   const unauthorized = params.get('error') === 'unauthorized';
 
   return (
-    <div className="min-h-screen bg-rm-bg flex items-center justify-center px-4">
+    <div className="min-h-screen rm-icon-bg flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-rm-text font-heading mb-1">HR System</h1>
-          <p className="text-rm-muted text-sm font-mono">by Raketman</p>
+          <h1 className="text-4xl font-bold text-rm-text font-heading tracking-tight mb-1">HR with Anne-Aymone</h1>
+          <p className="text-rm-muted text-xs font-condensed uppercase tracking-widest">by Raketman</p>
         </div>
 
         {unauthorized && (

@@ -95,13 +95,13 @@ export function NavBar() {
           className="h-6 w-auto object-contain"
         />
         <div className="text-rm-teal text-[10px] font-sans uppercase tracking-widest mt-2 opacity-70">
-          {isRecruitment ? 'HirePulse AI' : isOnboarding ? 'Onboarding' : 'HR System'}
+          {isRecruitment ? 'HirePulse AI' : isOnboarding ? 'Onboarding' : 'HR with Anne-Aymone'}
         </div>
         <button
           onClick={() => navigate('/')}
           className="mt-3 flex items-center gap-1.5 text-white/30 hover:text-rm-teal text-[10px] font-mono transition-colors"
         >
-          <Home size={10} />← HR System
+          <Home size={10} />← HR with Anne-Aymone
         </button>
       </div>
 
