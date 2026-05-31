@@ -39,7 +39,7 @@ export function OnboardingDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <button onClick={() => navigate('/onboarding')} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple mb-3">
+        <button onClick={() => navigate('/onboarding/dashboard')} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple mb-3">
           <ChevronLeft size={12} />Back to list
         </button>
         <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Onboarding</div>

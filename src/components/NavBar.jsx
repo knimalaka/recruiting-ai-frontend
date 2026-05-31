@@ -95,7 +95,7 @@ export function NavBar() {
           className="h-6 w-auto object-contain"
         />
         <div className="text-rm-teal text-[10px] font-sans uppercase tracking-widest mt-2 opacity-70">
-          {isRecruitment ? 'HirePulse AI' : isOnboarding ? 'Onboarding' : 'HR with Annemone'}
+          {isRecruitment ? 'recruitment' : isOnboarding ? 'Onboarding' : 'HR with Annemone'}
         </div>
         <button
           onClick={() => navigate('/')}
