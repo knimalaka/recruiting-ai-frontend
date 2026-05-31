@@ -9,7 +9,6 @@ import { Tracker } from './pages/Tracker';
 import { ChatWidget } from './components/ChatWidget';
 import { Login } from './pages/Login';
 import { Welcome } from './pages/Welcome';
-import { OnboardingList } from './pages/onboarding/OnboardingList';
 import { OnboardingCreate } from './pages/onboarding/OnboardingCreate';
 import { OnboardingDetail } from './pages/onboarding/OnboardingDetail';
 import { OnboardingDashboard } from './pages/onboarding/OnboardingDashboard';
@@ -42,7 +41,7 @@ export default function App() {
                 <Route path="/tracker"    element={<Navigate to="/recruitment/tracker" replace />} />
 
                 {/* Onboarding */}
-                <Route path="/onboarding"           element={<div className="p-10 max-w-5xl"><OnboardingList /></div>} />
+                <Route path="/onboarding"           element={<Navigate to="/onboarding/dashboard" replace />} />
                 <Route path="/onboarding/new"       element={<div className="p-10 max-w-4xl"><OnboardingCreate /></div>} />
                 <Route path="/onboarding/dashboard" element={<div className="p-10"><OnboardingDashboard /></div>} />
                 <Route path="/onboarding/:id"       element={<div className="p-10 max-w-4xl"><OnboardingDetail /></div>} />

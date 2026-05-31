@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Briefcase, FileText, Calendar, BarChart2, ChevronDown, ChevronUp, Trash2, Users, LayoutDashboard, Plus, Home } from 'lucide-react';
+import { Briefcase, FileText, Calendar, BarChart2, ChevronDown, ChevronUp, Trash2, LayoutDashboard, Plus, Home } from 'lucide-react';
 import { useJobContext } from '../context/JobContext';
 import { UserAvatar } from './UserAvatar';
 
@@ -12,9 +12,8 @@ const RECRUITMENT_LINKS = [
 ];
 
 const ONBOARDING_LINKS = [
-  { to: '/onboarding',           icon: Users,           label: 'New Hires',  step: '01' },
-  { to: '/onboarding/new',       icon: Plus,            label: 'New Hire',   step: '02' },
-  { to: '/onboarding/dashboard', icon: LayoutDashboard, label: 'Dashboard',  step: '03' },
+  { to: '/onboarding/dashboard', icon: LayoutDashboard, label: 'Dashboard', step: '01' },
+  { to: '/onboarding/new',       icon: Plus,            label: 'New Hire',  step: '02' },
 ];
 
 function JobItem({ job, isActive, onSelect, onDelete }) {

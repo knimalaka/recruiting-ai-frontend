@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { Button } from '../../components/Button';
 import { DeptStatusDot } from '../../components/DeptStatusDot';
-import { AlertCircle, Loader2, ChevronLeft } from 'lucide-react';
+import { AlertCircle, Loader2, Plus } from 'lucide-react';
 
 const DEPT_ORDER = ['HRM', 'HR_BP', 'HR_LD', 'HR_FLEET', 'IT', 'MARKETING', 'PURCHASING', 'OWN_DEPT', 'FINANCE', 'SALES'];
 const DEPT_LABELS = {
@@ -20,15 +21,21 @@ const LEGEND = [
 export function OnboardingDashboard() {
   const navigate = useNavigate();
   const [matrix, setMatrix] = useState([]);
+  const [filter, setFilter] = useState('IN_PROGRESS');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setLoading(true);
     api.get('/onboarding/dashboard')
       .then(setMatrix)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const filtered = filter
+    ? matrix.filter(row => row.status === filter)
+    : matrix;
 
   if (loading) return (
     <div className="flex items-center justify-center py-20">
@@ -39,12 +46,32 @@ export function OnboardingDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <button onClick={() => navigate('/onboarding/dashboard')} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple mb-3">
-          <ChevronLeft size={12} />Back to list
-        </button>
         <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Onboarding</div>
         <h1 className="text-4xl font-bold text-rm-text mb-1">Dashboard</h1>
-        <p className="text-rm-muted">Track all department statuses at a glance.</p>
+        <p className="text-rm-muted">Track onboarding progress across all departments.</p>
+      </div>
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex gap-2">
+          {[['', 'All'], ['IN_PROGRESS', 'In Progress'], ['COMPLETED', 'Completed']].map(([val, label]) => (
+            <button
+              key={val}
+              onClick={() => setFilter(val)}
+              className={`px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors ${
+                filter === val
+                  ? 'bg-rm-purple text-white border-rm-purple'
+                  : 'border-rm-border text-rm-muted hover:border-rm-purple hover:text-rm-purple'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto">
+          <Button variant="primary" onClick={() => navigate('/onboarding/new')}>
+            <Plus size={14} />New Hire
+          </Button>
+        </div>
       </div>
 
       {/* Legend */}
@@ -59,11 +86,11 @@ export function OnboardingDashboard() {
 
       {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}
 
-      {matrix.length === 0 && !error && (
-        <p className="text-rm-muted text-sm">No onboarding records yet.</p>
+      {filtered.length === 0 && !error && (
+        <p className="text-rm-muted text-sm">No onboarding records found.</p>
       )}
 
-      {matrix.length > 0 && (
+      {filtered.length > 0 && (
         <div className="overflow-x-auto rounded-rm-lg border border-rm-border bg-white">
           <table className="w-full text-sm">
             <thead>
@@ -79,7 +106,7 @@ export function OnboardingDashboard() {
               </tr>
             </thead>
             <tbody>
-              {matrix.map(row => {
+              {filtered.map(row => {
                 const deptMap = {};
                 row.depts.forEach(d => { deptMap[d.dept] = d.status; });
                 return (
