@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { Card } from '../../components/Card';
@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { DeptStatusDot } from '../../components/DeptStatusDot';
 import { useUser } from '../../context/UserContext';
-import { AlertCircle, Loader2, Check, ChevronLeft } from 'lucide-react';
+import { AlertCircle, Loader2, Check, ChevronLeft, Calendar } from 'lucide-react';
 
 const DEPTS = [
   { key: 'PERSONAL', label: 'Personal Data', alwaysOpen: true },
@@ -150,64 +150,165 @@ function defaultDeptData(dept) {
   return data;
 }
 
+function DatePickerPopup({ value, onConfirm, onClose }) {
+  const ref = useRef(null);
+  const [date, setDate] = useState(value || new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
+      <div ref={ref} className="bg-white border border-rm-border rounded-rm shadow-lg p-4 space-y-3 min-w-[220px]">
+        <div className="flex items-center gap-2 text-rm-text font-semibold text-sm">
+          <Calendar size={14} className="text-rm-purple" />
+          Completed date
+        </div>
+        <input
+          type="date"
+          value={date}
+          onChange={e => setDate(e.target.value)}
+          className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text"
+          autoFocus
+        />
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={onClose}
+            className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-3 py-1.5 rounded-rm transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => onConfirm(date)}
+            disabled={!date}
+            className="text-xs font-mono bg-rm-teal text-rm-black px-3 py-1.5 rounded-rm hover:opacity-90 transition-opacity disabled:opacity-40"
+          >
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TaskChecklist({ dept, data = {}, onChange, disabled }) {
   const groups = DEPT_TASKS[dept] ?? [];
   if (!groups.length) return <p className="text-rm-muted text-sm">No pre-boarding tasks defined for this department.</p>;
 
-  const toggle = (key) => {
+  const [picker, setPicker] = useState(null); // { key, existingDate } | null
+
+  const dateKey = key => `${key}__date`;
+
+  const handleCheckClick = (key, checked) => {
     if (disabled) return;
-    onChange({ ...data, [key]: !data[key] });
+    if (checked) {
+      // Uncheck: clear task + date immediately, no popup
+      onChange({ ...data, [key]: false, [dateKey(key)]: undefined });
+    } else {
+      // Check: open date picker
+      setPicker({ key, existingDate: data[dateKey(key)] || '' });
+    }
+  };
+
+  const handleDateConfirm = (date) => {
+    const { key } = picker;
+    onChange({ ...data, [key]: true, [dateKey(key)]: date });
+    setPicker(null);
+  };
+
+  const handleDateEdit = (key) => {
+    if (disabled) return;
+    setPicker({ key, existingDate: data[dateKey(key)] || '' });
+  };
+
+  const formatDate = (iso) => {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
   };
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const done  = groups.reduce((n, g) => n + g.items.filter(i => !!data[taskKey(i)]).length, 0);
 
   return (
-    <div className="space-y-5">
-      {/* Progress bar */}
-      <div>
-        <div className="flex justify-between text-xs font-mono text-rm-muted mb-1">
-          <span>Progress</span>
-          <span>{done}/{total} tasks</span>
-        </div>
-        <div className="h-1.5 bg-rm-border rounded-full overflow-hidden">
-          <div
-            className="h-full bg-rm-teal rounded-full transition-all"
-            style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
-          />
-        </div>
-      </div>
+    <>
+      {picker && (
+        <DatePickerPopup
+          value={picker.existingDate}
+          onConfirm={handleDateConfirm}
+          onClose={() => setPicker(null)}
+        />
+      )}
 
-      {/* Task groups */}
-      {groups.map(({ topic, items }) => (
-        <div key={topic}>
-          <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted mb-2 pb-1 border-b border-rm-border">{topic}</div>
-          <div className="space-y-1.5">
-            {items.map(item => {
-              const key = taskKey(item);
-              const checked = !!data[key];
-              return (
-                <label
-                  key={key}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-rm cursor-pointer transition-colors ${
-                    disabled ? 'cursor-not-allowed opacity-60' :
-                    checked ? 'bg-rm-tealLt' : 'hover:bg-rm-surface2'
-                  }`}
-                >
-                  <div className={`w-4 h-4 rounded flex-shrink-0 border-2 flex items-center justify-center transition-colors ${
-                    checked ? 'bg-rm-teal border-rm-teal' : 'border-rm-borderMd bg-white'
-                  }`}>
-                    {checked && <Check size={10} className="text-rm-black" strokeWidth={3} />}
-                  </div>
-                  <input type="checkbox" checked={checked} onChange={() => toggle(key)} disabled={disabled} className="sr-only" />
-                  <span className={`text-sm ${checked ? 'line-through text-rm-muted' : 'text-rm-text'}`}>{item}</span>
-                </label>
-              );
-            })}
+      <div className="space-y-5">
+        {/* Progress bar */}
+        <div>
+          <div className="flex justify-between text-xs font-mono text-rm-muted mb-1">
+            <span>Progress</span>
+            <span>{done}/{total} tasks</span>
+          </div>
+          <div className="h-1.5 bg-rm-border rounded-full overflow-hidden">
+            <div
+              className="h-full bg-rm-teal rounded-full transition-all"
+              style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
+            />
           </div>
         </div>
-      ))}
-    </div>
+
+        {/* Task groups */}
+        {groups.map(({ topic, items }) => (
+          <div key={topic}>
+            <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted mb-2 pb-1 border-b border-rm-border">{topic}</div>
+            <div className="space-y-1.5">
+              {items.map(item => {
+                const key = taskKey(item);
+                const checked = !!data[key];
+                const completedDate = data[dateKey(key)];
+                return (
+                  <div
+                    key={key}
+                    className={`flex items-center gap-3 px-3 py-2 rounded-rm transition-colors ${
+                      disabled ? 'opacity-60' :
+                      checked ? 'bg-rm-tealLt' : 'hover:bg-rm-surface2'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleCheckClick(key, checked)}
+                      className={`w-4 h-4 rounded flex-shrink-0 border-2 flex items-center justify-center transition-colors ${
+                        disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                      } ${checked ? 'bg-rm-teal border-rm-teal' : 'border-rm-borderMd bg-white'}`}
+                    >
+                      {checked && <Check size={10} className="text-rm-black" strokeWidth={3} />}
+                    </button>
+                    <span className={`text-sm flex-1 ${checked ? 'line-through text-rm-muted' : 'text-rm-text'}`}>
+                      {item}
+                    </span>
+                    {checked && completedDate && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => handleDateEdit(key)}
+                        className={`text-xs font-mono text-rm-muted shrink-0 ${disabled ? 'cursor-not-allowed' : 'hover:underline cursor-pointer'}`}
+                        title="Click to change date"
+                      >
+                        ({formatDate(completedDate)})
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
