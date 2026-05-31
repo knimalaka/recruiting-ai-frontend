@@ -116,7 +116,7 @@ export function OnboardingDashboard() {
                         className="font-semibold text-rm-text cursor-pointer hover:text-rm-purple transition-colors"
                         onClick={() => navigate(`/onboarding/${row.id}`)}
                       >
-                        {row.fullName}
+                        {row.fullName || <span className="text-rm-muted italic font-normal">No name yet</span>}
                       </div>
                       {row.designation && <div className="text-rm-muted text-xs font-mono">{row.designation}</div>}
                     </td>

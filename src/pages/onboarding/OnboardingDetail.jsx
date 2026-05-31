@@ -394,7 +394,9 @@ export function OnboardingDetail() {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Onboarding</div>
-            <h1 className="text-3xl font-bold text-rm-text">{submission.fullName}</h1>
+            <h1 className="text-3xl font-bold text-rm-text">
+              {submission.fullName || <span className="italic text-rm-muted font-normal">No name yet</span>}
+            </h1>
             {submission.designation && <p className="text-rm-muted text-sm mt-0.5">{submission.designation}</p>}
           </div>
           <span className={`text-xs font-mono px-3 py-1 rounded border ${
