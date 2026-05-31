@@ -445,14 +445,12 @@ export function OnboardingDetail() {
           </div>
           {deptRow && (
             <div className="flex gap-2">
-              {deptRow.status !== 'NOT_NEEDED' && (
-                <button
-                  onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
-                  className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
-                >
-                  {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
-                </button>
-              )}
+              <button
+                onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
+                className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
+              >
+                {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
+              </button>
             </div>
           )}
         </div>
@@ -492,13 +490,13 @@ export function OnboardingDetail() {
             dept={activeTab}
             data={localData[activeTab] ?? defaultDeptData(activeTab)}
             onChange={v => setLocalData(p => ({ ...p, [activeTab]: v }))}
-            disabled={tabDisabled}
+            disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
           />
         )}
 
         {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
 
-        {!tabDisabled && (
+        {!tabDisabled && deptRow?.status !== 'NOT_NEEDED' && (
           <div className="flex gap-2 pt-2 border-t border-rm-border">
             <Button
               variant={saved[activeTab] ? 'secondary' : 'primary'}
