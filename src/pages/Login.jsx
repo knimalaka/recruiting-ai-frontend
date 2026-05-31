@@ -8,7 +8,7 @@ export function Login() {
     <div className="min-h-screen rm-icon-bg flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-rm-text font-heading tracking-tight mb-1">HR with Anne-Aymone</h1>
+          <h1 className="text-4xl font-bold text-rm-text font-heading tracking-tight mb-1">HR with Annemone</h1>
           <p className="text-rm-muted text-xs font-condensed uppercase tracking-widest">by Raketman</p>
         </div>
 

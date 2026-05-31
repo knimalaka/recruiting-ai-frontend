@@ -51,7 +51,7 @@ export function Welcome() {
       {/* Top bar */}
       <header className="flex items-center justify-between px-8 py-4 border-b border-rm-border bg-rm-black">
         <div>
-          <span className="text-white font-bold text-lg font-heading tracking-tight">HR with Anne-Aymone</span>
+          <span className="text-white font-bold text-lg font-heading tracking-tight">HR with Annemone</span>
           <span className="text-rm-muted text-[10px] font-condensed uppercase tracking-widest ml-3">by Raketman</span>
         </div>
         {user && (
