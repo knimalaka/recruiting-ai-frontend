@@ -388,7 +388,7 @@ export function OnboardingDetail() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <button onClick={() => navigate('/onboarding')} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple mb-3">
+        <button onClick={() => navigate('/onboarding/dashboard')} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple mb-3">
           <ChevronLeft size={12} />Back to list
         </button>
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -491,10 +491,16 @@ export function OnboardingDetail() {
             data={localData[activeTab] ?? defaultDeptData(activeTab)}
             onChange={v => {
               setLocalData(p => ({ ...p, [activeTab]: v }));
+              const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
+              const hasChecked = boolEntries.some(([, val]) => val === true);
+              const allUnchecked = boolEntries.every(([, val]) => val !== true);
               // Auto-transition NOT_STARTED → IN_PROGRESS on first checkbox check
-              if (deptRow?.status === 'NOT_STARTED') {
-                const hasChecked = Object.entries(v).some(([k, val]) => !k.endsWith('__date') && val === true);
-                if (hasChecked) save(activeTab, 'IN_PROGRESS', v);
+              if (deptRow?.status === 'NOT_STARTED' && hasChecked) {
+                save(activeTab, 'IN_PROGRESS', v);
+              }
+              // Auto-transition IN_PROGRESS or COMPLETED → NOT_STARTED when all unchecked
+              if (['IN_PROGRESS', 'COMPLETED'].includes(deptRow?.status) && allUnchecked) {
+                save(activeTab, 'NOT_STARTED', v);
               }
             }}
             disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
