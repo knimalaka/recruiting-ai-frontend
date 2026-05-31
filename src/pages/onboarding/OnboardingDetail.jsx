@@ -348,7 +348,7 @@ export function OnboardingDetail() {
     return hrmCompleted;
   };
 
-  const save = async (deptKey, newStatus) => {
+  const save = async (deptKey, newStatus, dataOverride) => {
     setSaving(p => ({ ...p, [deptKey]: true }));
     setError('');
     try {
@@ -356,7 +356,7 @@ export function OnboardingDetail() {
         await api.patch(`/onboarding/${id}/personal`, { personalData: localData['PERSONAL'] });
       } else {
         await api.patch(`/onboarding/${id}/dept/${deptKey}`, {
-          data: localData[deptKey],
+          data: dataOverride ?? localData[deptKey],
           ...(newStatus && { status: newStatus }),
         });
       }
@@ -489,7 +489,14 @@ export function OnboardingDetail() {
           <TaskChecklist
             dept={activeTab}
             data={localData[activeTab] ?? defaultDeptData(activeTab)}
-            onChange={v => setLocalData(p => ({ ...p, [activeTab]: v }))}
+            onChange={v => {
+              setLocalData(p => ({ ...p, [activeTab]: v }));
+              // Auto-transition NOT_STARTED → IN_PROGRESS on first checkbox check
+              if (deptRow?.status === 'NOT_STARTED') {
+                const hasChecked = Object.entries(v).some(([k, val]) => !k.endsWith('__date') && val === true);
+                if (hasChecked) save(activeTab, 'IN_PROGRESS', v);
+              }
+            }}
             disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
           />
         )}
