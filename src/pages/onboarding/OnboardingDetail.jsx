@@ -75,39 +75,138 @@ const PERSONAL_SECTIONS = [
   },
 ];
 
-function JsonForm({ data = {}, onChange, disabled }) {
-  const [localData, setLocalData] = useState(data);
+// ── Pre-boarding task config (from Employee career path.xlsx → 1.PRE) ──────────
+const DEPT_TASKS = {
+  HRM: [
+    { topic: 'Job description', items: ['Challenge role with the Manager', 'Job description', 'Lay out job description by Marketing', 'Job posting internally'] },
+    { topic: 'Way of advertising', items: ['LinkedIn', 'Recruitment agency'] },
+    { topic: 'R&S', items: ['Information - agreements and fee', 'Determine process', 'Assessment'] },
+    { topic: 'Job offer', items: ['Job offer and approval', 'Mail job offer to the candidate', 'If candidate agrees - approval by mail'] },
+    { topic: 'Contract', items: ['Prepare contract for signing'] },
+    { topic: 'Signing contract', items: ['Sign contract'] },
+    { topic: 'Communication from Management', items: ['Communication from Management'] },
+    { topic: 'Meeting room', items: ['Fixing meeting room for onboarding'] },
+    { topic: 'Organigram', items: ['Adapt organigram'] },
+    { topic: 'Lobbipad', items: ['Lobbipad setup'] },
+  ],
+  HR_BP: [
+    { topic: 'Expert Salary', items: ['Personnel data and dimona'] },
+    { topic: 'ESS', items: ['Make up team and counters'] },
+    { topic: 'Axa', items: ['Declaration insurance retirement'] },
+    { topic: 'DKV', items: ['Declaration hospitalisation', 'Official paperwork'] },
+    { topic: 'MC', items: ['Declaration MC card'] },
+    { topic: 'Power BI', items: ['Add new employee'] },
+    { topic: 'Policy', items: ['Cell Phone', 'Car'] },
+    { topic: 'Prepare documents day 1', items: ['Employment regulations', 'Onboarding information', 'Organigram', 'Leave-calendar'] },
+    { topic: 'Mail', items: ['Welcome mail from HR'] },
+  ],
+  HR_LD: [
+    { topic: 'Training', items: ['HR documents — where to find documents on Teams', 'Training ESS', 'Visit factory', 'Introduction interviews', 'Training traject Year 1 (see POP)'] },
+  ],
+  HR_FLEET: [
+    { topic: 'Car choice', items: ['Pool car to start with', 'Rental car at Top Motors', 'Takeover car of a colleague'] },
+    { topic: 'Policy', items: ['Information to employee', 'Sign contract'] },
+    { topic: 'Fuel card', items: ['Order card at Caps'] },
+    { topic: 'Charge pass', items: ['Make up account on EDI'] },
+    { topic: 'Admin', items: ['Fill in all car info — info to Payroll and Finance'] },
+  ],
+  IT: [
+    { topic: 'Collect internal data', items: ['Collect internal data (see template)'] },
+    { topic: 'Upload data', items: ['Upload data in 4me'] },
+    { topic: 'Hardware', items: ['Make up desk for new employee', 'Laptop', 'Screen', 'Keyboard', 'Mouse', 'Docking station', 'Headphone'] },
+    { topic: 'Access', items: ['AD account / email address', 'Teams — The Cortesiens', 'Home office / FortiClient / VPN', 'Fileserver', 'BI Tool', 'Lean', 'SAP', 'Bright', 'Bpost'] },
+    { topic: 'Printer', items: ['Printer location shared'] },
+  ],
+  MARKETING: [
+    { topic: 'Email signature', items: ['Collect data (see template)', 'Name', 'Job title', 'Email address', 'Company address', 'Phone nr', 'Mobile nr'] },
+    { topic: 'Business card', items: ['Business card (if necessary)'] },
+    { topic: 'Goody bag', items: ['Goody bag prepared'] },
+  ],
+  PURCHASING: [
+    { topic: 'Cell phone subscription', items: ['Transfer number', 'Parking app'] },
+    { topic: 'Cell phone', items: ['Purchase chosen cell phone', 'Inform HR — personal contribution'] },
+  ],
+  OWN_DEPT: [
+    { topic: 'Desk', items: ['Clean desk area', 'Put paper and markers', 'Welcome sign'] },
+  ],
+  FINANCE: [
+    { topic: 'VISA', items: ['Get information of employee', 'ID and domiciliation document'] },
+    { topic: 'Isabel', items: ['Grant access'] },
+  ],
+  SALES: [
+    { topic: 'Garage box', items: ['Determine location', 'Contract', 'Assurance'] },
+    { topic: 'BI Tool', items: ['Determine initials with Finance', 'Prepare new routes'] },
+  ],
+};
 
-  useEffect(() => { setLocalData(data); }, [JSON.stringify(data)]);
+// Generate a stable key from a task label
+const taskKey = label => label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
-  const upd = (k, v) => {
-    const next = { ...localData, [k]: v };
-    setLocalData(next);
-    onChange(next);
+// Build default data object (all tasks unchecked) for a dept
+function defaultDeptData(dept) {
+  const groups = DEPT_TASKS[dept] ?? [];
+  const data = {};
+  groups.forEach(({ items }) => items.forEach(item => { data[taskKey(item)] = false; }));
+  return data;
+}
+
+function TaskChecklist({ dept, data = {}, onChange, disabled }) {
+  const groups = DEPT_TASKS[dept] ?? [];
+  if (!groups.length) return <p className="text-rm-muted text-sm">No pre-boarding tasks defined for this department.</p>;
+
+  const toggle = (key) => {
+    if (disabled) return;
+    onChange({ ...data, [key]: !data[key] });
   };
 
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const done  = groups.reduce((n, g) => n + g.items.filter(i => !!data[taskKey(i)]).length, 0);
+
   return (
-    <div className="space-y-3">
-      {Object.entries(localData).map(([k, v]) => (
-        <div key={k} className="flex gap-2 items-center">
-          <span className="text-rm-muted text-xs font-mono w-32 flex-shrink-0">{k}</span>
-          <input
-            value={v ?? ''}
-            onChange={e => upd(k, e.target.value)}
-            disabled={disabled}
-            className="flex-1 text-sm border border-rm-border rounded-rm px-3 py-1.5 focus:outline-none focus:border-rm-purple text-rm-text placeholder:text-rm-muted disabled:opacity-50 disabled:bg-rm-surface"
+    <div className="space-y-5">
+      {/* Progress bar */}
+      <div>
+        <div className="flex justify-between text-xs font-mono text-rm-muted mb-1">
+          <span>Progress</span>
+          <span>{done}/{total} tasks</span>
+        </div>
+        <div className="h-1.5 bg-rm-border rounded-full overflow-hidden">
+          <div
+            className="h-full bg-rm-teal rounded-full transition-all"
+            style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
           />
-          <button onClick={() => { const n = { ...localData }; delete n[k]; setLocalData(n); onChange(n); }} disabled={disabled} className="text-rm-muted hover:text-rm-pink text-xs disabled:hidden">✕</button>
+        </div>
+      </div>
+
+      {/* Task groups */}
+      {groups.map(({ topic, items }) => (
+        <div key={topic}>
+          <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted mb-2 pb-1 border-b border-rm-border">{topic}</div>
+          <div className="space-y-1.5">
+            {items.map(item => {
+              const key = taskKey(item);
+              const checked = !!data[key];
+              return (
+                <label
+                  key={key}
+                  className={`flex items-center gap-3 px-3 py-2 rounded-rm cursor-pointer transition-colors ${
+                    disabled ? 'cursor-not-allowed opacity-60' :
+                    checked ? 'bg-rm-tealLt' : 'hover:bg-rm-surface2'
+                  }`}
+                >
+                  <div className={`w-4 h-4 rounded flex-shrink-0 border-2 flex items-center justify-center transition-colors ${
+                    checked ? 'bg-rm-teal border-rm-teal' : 'border-rm-borderMd bg-white'
+                  }`}>
+                    {checked && <Check size={10} className="text-rm-black" strokeWidth={3} />}
+                  </div>
+                  <input type="checkbox" checked={checked} onChange={() => toggle(key)} disabled={disabled} className="sr-only" />
+                  <span className={`text-sm ${checked ? 'line-through text-rm-muted' : 'text-rm-text'}`}>{item}</span>
+                </label>
+              );
+            })}
+          </div>
         </div>
       ))}
-      {!disabled && (
-        <button
-          onClick={() => upd(`field_${Object.keys(localData).length + 1}`, '')}
-          className="text-xs font-mono text-rm-purple hover:underline"
-        >
-          + add field
-        </button>
-      )}
     </div>
   );
 }
@@ -129,7 +228,11 @@ export function OnboardingDetail() {
     api.get(`/onboarding/${id}`).then(s => {
       setSubmission(s);
       const init = {};
-      s.formData.forEach(f => { init[f.department] = f.data ?? {}; });
+      s.formData.forEach(f => {
+        // Merge saved data on top of defaults so new tasks appear pre-unchecked
+        const defaults = defaultDeptData(f.department);
+        init[f.department] = { ...defaults, ...(f.data ?? {}) };
+      });
       init['PERSONAL'] = s.personalData ?? {};
       setLocalData(init);
     }).catch(e => setError(e.message));
@@ -284,8 +387,9 @@ export function OnboardingDetail() {
             ))}
           </div>
         ) : (
-          <JsonForm
-            data={localData[activeTab] ?? {}}
+          <TaskChecklist
+            dept={activeTab}
+            data={localData[activeTab] ?? defaultDeptData(activeTab)}
             onChange={v => setLocalData(p => ({ ...p, [activeTab]: v }))}
             disabled={tabDisabled}
           />
