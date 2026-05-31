@@ -1,16 +1,19 @@
-export function Card({ children, className = '', accent = null, hover = false }) {
+export function Card({ children, className = '', accent = null, hover = false, onClick }) {
   const accentMap = {
     teal:   'border-t-[3px] border-t-rm-teal',
     purple: 'border-t-[3px] border-t-rm-purple',
     pink:   'border-t-[3px] border-t-rm-pink',
   };
   return (
-    <div className={`
-      bg-rm-surface border border-rm-border rounded-rm-lg p-6 shadow-rm
-      ${accent ? accentMap[accent] : ''}
-      ${hover ? 'card-hover cursor-pointer' : ''}
-      ${className}
-    `}>
+    <div
+      onClick={onClick}
+      className={`
+        bg-rm-surface border border-rm-border rounded-rm-lg p-6 shadow-rm
+        ${accent ? accentMap[accent] : ''}
+        ${hover ? 'card-hover cursor-pointer' : ''}
+        ${className}
+      `}
+    >
       {children}
     </div>
   );
