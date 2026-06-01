@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { DeptStatusDot } from '../../components/DeptStatusDot';
 import { useUser } from '../../context/UserContext';
-import { AlertCircle, Loader2, Check, ChevronLeft, Calendar } from 'lucide-react';
+import { AlertCircle, Loader2, Check, ChevronLeft, Calendar, Mail, Send, X } from 'lucide-react';
 
 const DEPT_TABS = [
   { key: 'HRM',      label: 'HRM' },
@@ -235,7 +235,6 @@ const DEPT_TASKS = {
     { topic: 'Power BI', items: ['Add new employee'] },
     { topic: 'Policy', items: ['Cell Phone', 'Car'] },
     { topic: 'Prepare documents day 1', items: ['Employment regulations', 'Onboarding information', 'Organigram', 'Leave-calendar'] },
-    { topic: 'Mail', items: ['Welcome mail from HR'] },
   ],
   HR_LD: [
     { topic: 'Training', items: ['HR documents — where to find documents on Teams', 'Training ESS', 'Visit factory', 'Introduction interviews', 'Training traject Year 1 (see POP)'] },
@@ -462,6 +461,14 @@ export function OnboardingDetail() {
   const [saved, setSaved] = useState({});
   const [error, setError] = useState('');
 
+  // HRM extras state
+  const [emailSending, setEmailSending] = useState(''); // '' | 'welcome' | 'job-offer' | contactId
+  const [emailStatus, setEmailStatus] = useState({}); // key -> 'sent'|'error'
+  const [jobOfferModal, setJobOfferModal] = useState(false);
+  const [deptContacts, setDeptContacts] = useState([]);
+  const [welcomeEmailTo, setWelcomeEmailTo] = useState('');
+  const [selectedDepts, setSelectedDepts] = useState([]);
+
   useEffect(() => {
     api.get(`/onboarding/${id}`).then(s => {
       setSubmission(s);
@@ -481,8 +488,41 @@ export function OnboardingDetail() {
       init['INFO_MARKETING'] = s.infoMarketing ? { ...mktgDefaults, ...s.infoMarketing } : mktgDefaults;
 
       setLocalData(init);
+      setWelcomeEmailTo(s.email ?? '');
+      // Pre-select departments that are "needed" (not NOT_NEEDED)
+      const neededDepts = s.formData
+        .filter(f => f.status !== 'NOT_NEEDED')
+        .map(f => f.department);
+      setSelectedDepts(neededDepts);
     }).catch(e => setError(e.message));
   }, [id]);
+
+  useEffect(() => {
+    api.get('/dept-contacts').then(setDeptContacts).catch(() => {});
+  }, []);
+
+  const sendEmail = async (type, extra = {}) => {
+    const key = type === 'contact' ? extra.contactId : type;
+    setEmailSending(key);
+    try {
+      const body = type === 'welcome' ? { ...extra, toEmail: welcomeEmailTo } : extra;
+      await api.post(`/onboarding/${id}/send-${type === 'contact' ? 'dept-notification' : type}`, body);
+      setEmailStatus(p => ({ ...p, [key]: 'sent' }));
+      setTimeout(() => setEmailStatus(p => ({ ...p, [key]: undefined })), 3000);
+    } catch (e) {
+      setEmailStatus(p => ({ ...p, [key]: 'error:' + e.message }));
+    } finally {
+      setEmailSending('');
+    }
+  };
+
+  const sendDeptNotifications = async () => {
+    const contacts = deptContacts.filter(c => selectedDepts.includes(c.department));
+    for (const c of contacts) {
+      const deptLabel = DEPT_TABS.find(d => d.key === c.department)?.label ?? c.department;
+      await sendEmail('contact', { contactId: c.id, deptLabel });
+    }
+  };
 
   const hrmCompleted = submission?.formData?.find(f => f.department === 'HRM')?.status === 'COMPLETED';
 
@@ -682,63 +722,192 @@ export function OnboardingDetail() {
           )}
         </div>
       ) : (
-        <Card className="space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-rm-text">{activeDept?.label}</span>
-              {deptRow && <DeptStatusDot status={deptRow.status} size="md" />}
-            </div>
-            {deptRow && (
-              <div className="flex gap-2">
+        <div className="space-y-4">
+          {/* HRM: Welcome Email banner */}
+          {activeTab === 'HRM' && (
+            <Card className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Welcome Email</div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <label className="text-xs font-mono text-rm-muted shrink-0">To:</label>
+                <input
+                  type="email"
+                  value={welcomeEmailTo}
+                  onChange={e => setWelcomeEmailTo(e.target.value)}
+                  placeholder="Work email address"
+                  className="text-sm border border-rm-border rounded-rm px-3 py-1.5 focus:outline-none focus:border-rm-purple text-rm-text flex-1 min-w-[200px]"
+                />
                 <button
-                  onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
-                  className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
+                  disabled={!welcomeEmailTo || emailSending === 'welcome'}
+                  onClick={() => sendEmail('welcome')}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors shrink-0
+                    ${!welcomeEmailTo ? 'opacity-40 cursor-not-allowed border-rm-border text-rm-muted' :
+                      emailStatus['welcome'] === 'sent' ? 'border-rm-teal text-rm-teal bg-rm-tealLt' :
+                      'border-rm-purple text-rm-purple hover:bg-rm-purpleLt'}`}
                 >
-                  {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
+                  {emailSending === 'welcome' ? <Loader2 size={12} className="animate-spin" /> :
+                    emailStatus['welcome'] === 'sent' ? <><Check size={12} />Sent!</> :
+                    <><Mail size={12} />Send Welcome Email</>}
                 </button>
               </div>
-            )}
-          </div>
-
-          <TaskChecklist
-            dept={activeTab}
-            data={localData[activeTab] ?? defaultDeptData(activeTab)}
-            onChange={v => {
-              setLocalData(p => ({ ...p, [activeTab]: v }));
-              const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
-              const hasChecked = boolEntries.some(([, val]) => val === true);
-              const allUnchecked = boolEntries.every(([, val]) => val !== true);
-              if (deptRow?.status === 'NOT_STARTED' && hasChecked) save(activeTab, 'IN_PROGRESS', v);
-              if (['IN_PROGRESS', 'COMPLETED'].includes(deptRow?.status) && allUnchecked) save(activeTab, 'NOT_STARTED', v);
-            }}
-            disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
-          />
-
-          {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
-
-          {!tabDisabled && deptRow?.status !== 'NOT_NEEDED' && (
-            <div className="flex gap-2 pt-2 border-t border-rm-border">
-              <Button
-                variant={saved[activeTab] ? 'secondary' : 'primary'}
-                onClick={() => save(activeTab)}
-                disabled={saving[activeTab]}
-              >
-                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> :
-                  saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
-              </Button>
-              {deptRow && deptRow.status !== 'COMPLETED' && (
-                <Button
-                  variant="secondary"
-                  onClick={() => save(activeTab, 'COMPLETED')}
-                  disabled={saving[activeTab]}
-                  className="border-rm-teal text-rm-teal hover:bg-rm-tealLt"
-                >
-                  Mark Completed
-                </Button>
+              {emailStatus['welcome']?.startsWith('error') && (
+                <p className="text-rm-pink text-xs font-mono">{emailStatus['welcome'].replace('error:', '')}</p>
               )}
+            </Card>
+          )}
+
+          {/* Job offer modal */}
+          {jobOfferModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
+              <div className="bg-white border border-rm-border rounded-rm shadow-lg p-5 space-y-4 min-w-[300px] max-w-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-rm-text text-sm">Send Job Offer Email</span>
+                  <button onClick={() => setJobOfferModal(false)}><X size={14} className="text-rm-muted" /></button>
+                </div>
+                <p className="text-xs text-rm-muted">Send a job offer notification to the candidate's private email.</p>
+                <div className="text-xs font-mono text-rm-text border border-rm-border rounded-rm px-3 py-2 bg-rm-surface">
+                  {localData['PERSONAL']?.private_email || <span className="italic text-rm-muted">No private email in personal data</span>}
+                </div>
+                {emailStatus['job-offer']?.startsWith('error') && (
+                  <p className="text-rm-pink text-xs font-mono">{emailStatus['job-offer'].replace('error:', '')}</p>
+                )}
+                <div className="flex gap-2 justify-end">
+                  <button onClick={() => setJobOfferModal(false)} className="text-xs font-mono text-rm-muted border border-rm-border px-3 py-1.5 rounded-rm hover:border-rm-text transition-colors">
+                    Skip
+                  </button>
+                  <button
+                    disabled={!localData['PERSONAL']?.private_email || emailSending === 'job-offer'}
+                    onClick={async () => {
+                      await sendEmail('job-offer', { privateEmail: localData['PERSONAL']?.private_email });
+                      setJobOfferModal(false);
+                    }}
+                    className="flex items-center gap-1.5 text-xs font-mono bg-rm-purple text-white px-3 py-1.5 rounded-rm hover:opacity-90 disabled:opacity-40 transition-opacity"
+                  >
+                    {emailSending === 'job-offer' ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
+                    Send Email
+                  </button>
+                </div>
+              </div>
             </div>
           )}
-        </Card>
+
+          {/* Main dept card */}
+          <Card className="space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-rm-text">{activeDept?.label}</span>
+                {deptRow && <DeptStatusDot status={deptRow.status} size="md" />}
+              </div>
+              {deptRow && (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
+                    className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
+                  >
+                    {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <TaskChecklist
+              dept={activeTab}
+              data={localData[activeTab] ?? defaultDeptData(activeTab)}
+              onChange={v => {
+                setLocalData(p => ({ ...p, [activeTab]: v }));
+                // Intercept job offer checkbox in HRM
+                if (activeTab === 'HRM') {
+                  const jobOfferKey = 'mail_job_offer_to_the_candidate';
+                  const wasUnchecked = !localData[activeTab]?.[jobOfferKey];
+                  if (wasUnchecked && v[jobOfferKey]) setJobOfferModal(true);
+                }
+                const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
+                const hasChecked = boolEntries.some(([, val]) => val === true);
+                const allUnchecked = boolEntries.every(([, val]) => val !== true);
+                if (deptRow?.status === 'NOT_STARTED' && hasChecked) save(activeTab, 'IN_PROGRESS', v);
+                if (['IN_PROGRESS', 'COMPLETED'].includes(deptRow?.status) && allUnchecked) save(activeTab, 'NOT_STARTED', v);
+              }}
+              disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
+            />
+
+            {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+
+            {!tabDisabled && deptRow?.status !== 'NOT_NEEDED' && (
+              <div className="flex gap-2 pt-2 border-t border-rm-border">
+                <Button variant={saved[activeTab] ? 'secondary' : 'primary'} onClick={() => save(activeTab)} disabled={saving[activeTab]}>
+                  {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> : saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
+                </Button>
+                {deptRow && deptRow.status !== 'COMPLETED' && (
+                  <Button variant="secondary" onClick={() => save(activeTab, 'COMPLETED')} disabled={saving[activeTab]} className="border-rm-teal text-rm-teal hover:bg-rm-tealLt">
+                    Mark Completed
+                  </Button>
+                )}
+              </div>
+            )}
+          </Card>
+
+          {/* HRM: Dept Notifications section */}
+          {activeTab === 'HRM' && (
+            <Card className="space-y-4">
+              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Department Notifications</div>
+              <p className="text-xs text-rm-muted">Select the departments to notify about this new hire. A notification email will be sent to the responsible person(s) for each selected department.</p>
+
+              <div className="grid grid-cols-2 gap-2">
+                {DEPT_TABS.map(dept => {
+                  const contacts = deptContacts.filter(c => c.department === dept.key);
+                  const isSelected = selectedDepts.includes(dept.key);
+                  const hasContacts = contacts.length > 0;
+                  const isNotNeeded = getDeptRow(dept.key)?.status === 'NOT_NEEDED';
+                  const isDisabled = !hasContacts || isNotNeeded;
+                  const allSent = contacts.length > 0 && contacts.every(c => emailStatus[c.id] === 'sent');
+                  return (
+                    <label
+                      key={dept.key}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-rm border transition-colors ${
+                        isDisabled ? 'opacity-40 cursor-not-allowed border-rm-border bg-rm-surface' :
+                        allSent ? 'border-rm-teal bg-rm-tealLt cursor-pointer' :
+                        isSelected ? 'border-rm-purple bg-rm-purpleLt cursor-pointer' :
+                        'border-rm-border hover:border-rm-purple cursor-pointer'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={isDisabled}
+                        checked={isSelected && !isNotNeeded}
+                        onChange={e => setSelectedDepts(p => e.target.checked ? [...p, dept.key] : p.filter(d => d !== dept.key))}
+                        className="accent-rm-purple"
+                      />
+                      <span className="text-sm text-rm-text flex-1">{dept.label}</span>
+                      {allSent && <Check size={12} className="text-rm-teal shrink-0" />}
+                      {isNotNeeded && <span className="text-[10px] font-mono text-rm-muted">not needed</span>}
+                      {!isNotNeeded && !hasContacts && <span className="text-[10px] font-mono text-rm-muted">no contact</span>}
+                      {!isNotNeeded && hasContacts && !allSent && <span className="text-[10px] font-mono text-rm-muted">{contacts.length} contact{contacts.length > 1 ? 's' : ''}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-3 pt-1 border-t border-rm-border">
+                <button
+                  onClick={() => setSelectedDepts(DEPT_TABS.filter(d => deptContacts.some(c => c.department === d.key) && getDeptRow(d.key)?.status !== 'NOT_NEEDED').map(d => d.key))}
+                  className="text-xs font-mono text-rm-muted hover:text-rm-purple transition-colors"
+                >
+                  Select all
+                </button>
+                <button onClick={() => setSelectedDepts([])} className="text-xs font-mono text-rm-muted hover:text-rm-purple transition-colors">
+                  Clear
+                </button>
+                <button
+                  disabled={selectedDepts.length === 0 || !!emailSending}
+                  onClick={sendDeptNotifications}
+                  className="ml-auto flex items-center gap-2 px-4 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt disabled:opacity-40 transition-colors"
+                >
+                  {emailSending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+                  Send to {selectedDepts.length} department{selectedDepts.length !== 1 ? 's' : ''}
+                </button>
+              </div>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   );
