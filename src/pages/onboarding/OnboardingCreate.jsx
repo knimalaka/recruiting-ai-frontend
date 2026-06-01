@@ -129,21 +129,21 @@ export function OnboardingCreate() {
             <Input label="Full name" value={form.fullName} onChange={e => upd('fullName', e.target.value)} placeholder="e.g. John Cortes" />
             <Input label="Work email" type="email" value={form.email} onChange={e => upd('email', e.target.value)} placeholder="john.cortes@raketman.io" />
             <Input label="Start date" type="date" value={form.startDate} onChange={e => upd('startDate', e.target.value)} />
-            <label className="flex items-center gap-2 text-sm text-rm-text cursor-pointer">
+            {/* <label className="flex items-center gap-2 text-sm text-rm-text cursor-pointer">
               <input type="checkbox" checked={form.sendWelcomeEmail} onChange={e => upd('sendWelcomeEmail', e.target.checked)} className="accent-rm-purple" />
               Send welcome email when onboarding starts
-            </label>
+            </label> */}
           </Card>
 
           {/* ── Personal ── */}
           <Card className="space-y-3">
             <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Personal Data (Personeelsfiche)</div>
             <div className="grid grid-cols-2 gap-3">
+              <Input label="Private Email" type="email" value={form.private_email} onChange={e => upd('private_email', e.target.value)} />
               <Input label="Street & Number" value={form.street_number} onChange={e => upd('street_number', e.target.value)} />
               <Input label="Postal Number & Residence" value={form.postal_number} onChange={e => upd('postal_number', e.target.value)} />
               <Input label="Telephone Number" value={form.telephone_number} onChange={e => upd('telephone_number', e.target.value)} />
               <Input label="Cell Phone" value={form.cell_phone} onChange={e => upd('cell_phone', e.target.value)} />
-              <Input label="Private Email" type="email" value={form.private_email} onChange={e => upd('private_email', e.target.value)} />
               <Input label="Date of Birth (DD/MM/YY)" value={form.date_of_birth} onChange={e => upd('date_of_birth', e.target.value)} />
               <Input label="Birthplace" value={form.birthplace} onChange={e => upd('birthplace', e.target.value)} />
               <Input label="Nationality" value={form.nationality} onChange={e => upd('nationality', e.target.value)} />
