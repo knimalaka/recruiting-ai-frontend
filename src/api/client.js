@@ -8,6 +8,10 @@ async function req(method, path, body) {
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 401 && !path.startsWith('/auth/me') && window.location.pathname !== '/login') {
+    window.location.href = '/login';
+    throw new Error('Not authenticated');
+  }
   if (!res.ok) {
     const e = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(e.error ?? res.statusText);
