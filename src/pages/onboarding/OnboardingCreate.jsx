@@ -4,11 +4,13 @@ import { api } from '../../api/client';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
-import { AlertCircle, Loader2, Users, UserPlus } from 'lucide-react';
+import { AlertCircle, Loader2, Users, UserPlus, ChevronLeft, Briefcase, Sparkles } from 'lucide-react';
 
 export function OnboardingCreate() {
   const navigate = useNavigate();
   const [mode, setMode] = useState(''); // '' | 'candidate' | 'manual'
+  const [jobs, setJobs] = useState([]);
+  const [selectedJob, setSelectedJob] = useState(null);
   const [candidates, setCandidates] = useState([]);
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [form, setForm] = useState({
@@ -22,18 +24,67 @@ export function OnboardingCreate() {
     emergency_contact: '', monizze_card: '', home_work_km: '',
     study_certificate: '', date_finished_school: '', introduce_yourself: '',
   });
+  const [extracting, setExtracting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Load jobs when entering candidate mode
   useEffect(() => {
     if (mode === 'candidate') {
-      api.get('/candidates').then(setCandidates).catch(e => setError(e.message));
+      api.get('/jobs').then(setJobs).catch(e => setError(e.message));
     }
   }, [mode]);
 
-  const pickCandidate = (c) => {
+  // Load candidates when a job is selected
+  useEffect(() => {
+    if (selectedJob) {
+      setCandidates([]);
+      api.get(`/candidates?jobId=${selectedJob.id}`).then(setCandidates).catch(e => setError(e.message));
+    }
+  }, [selectedJob]);
+
+  const pickJob = (job) => {
+    setSelectedJob(job);
+    setError('');
+  };
+
+  const pickCandidate = async (c) => {
     setSelectedCandidate(c);
-    setForm(f => ({ ...f, fullName: c.fullName, email: '' }));
+    setError('');
+    setExtracting(true);
+    // Start with known fields
+    setForm(f => ({ ...f, fullName: c.fullName || '', designation: selectedJob?.title || '' }));
+    try {
+      const extracted = await api.get(`/candidates/${c.id}/extract-personal`);
+      const { name_surname, ...personalFields } = extracted;
+      setForm(f => ({
+        ...f,
+        fullName: c.fullName || name_surname || f.fullName,
+        designation: selectedJob?.title || f.designation,
+        ...personalFields,
+      }));
+    } catch (e) {
+      setError(`CV extraction failed: ${e.message}`);
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const resetToCards = () => {
+    setMode('');
+    setSelectedJob(null);
+    setSelectedCandidate(null);
+    setError('');
+    setForm({
+      fullName: '', designation: '', email: '', startDate: '', sendWelcomeEmail: false,
+      street_number: '', postal_number: '', telephone_number: '', cell_phone: '',
+      private_email: '', date_of_birth: '', birthplace: '', marital_status: '',
+      nationality: '', passport_ni_number: '',
+      name_partner: '', birth_date_partner: '', profession_partner: '', kids: '', dependants: '',
+      bank_account_holder: '', bank_account_number: '', bic_code: '',
+      emergency_contact: '', monizze_card: '', home_work_km: '',
+      study_certificate: '', date_finished_school: '', introduce_yourself: '',
+    });
   };
 
   const upd = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -44,12 +95,12 @@ export function OnboardingCreate() {
     setError('');
     try {
       const personalData = {};
-    const personalKeys = ['street_number','postal_number','telephone_number','cell_phone','private_email','date_of_birth','birthplace','marital_status','nationality','passport_ni_number','name_partner','birth_date_partner','profession_partner','kids','dependants','bank_account_holder','bank_account_number','bic_code','emergency_contact','monizze_card','home_work_km','study_certificate','date_finished_school','introduce_yourself'];
-    personalKeys.forEach(k => { if (form[k]) personalData[k] = form[k]; });
-    const body = {
-        fullName: form.fullName,
-        designation: form.designation || undefined,
-        email: form.email,
+      const personalKeys = ['street_number','postal_number','telephone_number','cell_phone','private_email','date_of_birth','birthplace','marital_status','nationality','passport_ni_number','name_partner','birth_date_partner','profession_partner','kids','dependants','bank_account_holder','bank_account_number','bic_code','emergency_contact','monizze_card','home_work_km','study_certificate','date_finished_school','introduce_yourself'];
+      personalKeys.forEach(k => { if (form[k]) personalData[k] = form[k]; });
+      const body = {
+        fullName: form.fullName || undefined,
+        designation: form.designation,
+        email: form.email || undefined,
         startDate: form.startDate || undefined,
         sendWelcomeEmail: form.sendWelcomeEmail,
         candidateId: selectedCandidate?.id || undefined,
@@ -64,6 +115,8 @@ export function OnboardingCreate() {
     }
   };
 
+  const showForm = mode === 'manual' || selectedCandidate;
+
   return (
     <div className="space-y-8 max-w-xl">
       <div>
@@ -72,6 +125,7 @@ export function OnboardingCreate() {
         <p className="text-rm-muted">Create an onboarding record for a new employee.</p>
       </div>
 
+      {/* ── Mode selection cards ── */}
       {!mode && (
         <div className="grid grid-cols-2 gap-4">
           <Card
@@ -97,28 +151,85 @@ export function OnboardingCreate() {
         </div>
       )}
 
-      {mode === 'candidate' && !selectedCandidate && (
-        <Card className="space-y-3">
-          <p className="text-rm-muted text-sm font-mono">Select a candidate:</p>
-          {candidates.length === 0 && <p className="text-rm-muted text-sm">No candidates found.</p>}
+      {/* ── From Candidate: job list ── */}
+      {mode === 'candidate' && !selectedJob && (
+        <div className="space-y-3">
+          <button onClick={resetToCards} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple transition-colors">
+            <ChevronLeft size={12} />Back
+          </button>
+          <p className="text-rm-muted text-sm font-mono">Select a recruiting job:</p>
+          {jobs.length === 0 && !error && <p className="text-rm-muted text-sm">No active jobs found.</p>}
+          {jobs.filter(j => j.status !== 'DELETED').map(job => (
+            <button
+              key={job.id}
+              onClick={() => pickJob(job)}
+              className="w-full text-left px-4 py-3 rounded-rm border border-rm-border hover:border-rm-purple hover:bg-rm-purpleLt transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <Briefcase size={14} className="text-rm-purple flex-shrink-0" />
+                <span className="font-medium text-rm-text text-sm">{job.title}</span>
+                <span className={`ml-auto text-[10px] font-mono px-2 py-0.5 rounded border ${
+                  job.status === 'POSTED'
+                    ? 'border-rm-teal text-rm-teal bg-rm-tealLt'
+                    : 'border-rm-border text-rm-muted'
+                }`}>{job.status}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ── From Candidate: candidate list ── */}
+      {mode === 'candidate' && selectedJob && !selectedCandidate && (
+        <div className="space-y-3">
+          <button
+            onClick={() => { setSelectedJob(null); setError(''); }}
+            className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple transition-colors"
+          >
+            <ChevronLeft size={12} />Back to jobs
+          </button>
+          <div className="text-xs font-mono text-rm-purple border border-rm-purple bg-rm-purpleLt px-3 py-1.5 rounded-rm">
+            Job: {selectedJob.title}
+          </div>
+          <p className="text-rm-muted text-sm font-mono">Select a candidate from tracker:</p>
+          {candidates.length === 0 && !error && <p className="text-rm-muted text-sm">No candidates found for this job.</p>}
           {candidates.map(c => (
             <button
               key={c.id}
               onClick={() => pickCandidate(c)}
-              className="w-full text-left px-3 py-2 rounded-rm border border-rm-border hover:border-rm-purple hover:bg-rm-purpleLt transition-colors text-sm"
+              className="w-full text-left px-4 py-3 rounded-rm border border-rm-border hover:border-rm-purple hover:bg-rm-purpleLt transition-colors"
             >
-              <span className="font-medium text-rm-text">{c.fullName}</span>
-              <span className="text-rm-muted ml-2 font-mono text-xs">{c.cvFileName}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-rm-text text-sm">{c.fullName}</span>
+                {c.overallScore != null && (
+                  <span className="text-[10px] font-mono text-rm-muted">Score: {c.overallScore}</span>
+                )}
+              </div>
+              {c.verdict && <div className="text-xs text-rm-muted font-mono mt-0.5">{c.verdict}</div>}
             </button>
           ))}
-        </Card>
+        </div>
       )}
 
-      {(mode === 'manual' || selectedCandidate) && (
+      {/* ── Form (manual or from candidate) ── */}
+      {showForm && (
         <div className="space-y-4">
+          <button onClick={resetToCards} className="flex items-center gap-1 text-rm-muted text-xs font-mono hover:text-rm-purple transition-colors">
+            <ChevronLeft size={12} />Back
+          </button>
+
           {selectedCandidate && (
-            <div className="text-xs font-mono text-rm-teal border border-rm-teal bg-rm-tealLt px-3 py-1.5 rounded-rm">
-              Pre-filled from candidate: {selectedCandidate.fullName}
+            <div className={`flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-rm border ${
+              error
+                ? 'border-rm-pink text-rm-pink bg-pink-50'
+                : 'border-rm-teal text-rm-teal bg-rm-tealLt'
+            }`}>
+              {extracting
+                ? <><Loader2 size={11} className="animate-spin" />Extracting CV data with AI…</>
+                : error
+                  ? <><AlertCircle size={11} />{error}</>
+                  : <><Sparkles size={11} />Pre-filled from: {selectedCandidate.fullName} — {selectedJob?.title}</>
+              }
             </div>
           )}
 
@@ -129,10 +240,6 @@ export function OnboardingCreate() {
             <Input label="Full name" value={form.fullName} onChange={e => upd('fullName', e.target.value)} placeholder="e.g. John Cortes" />
             <Input label="Work email" type="email" value={form.email} onChange={e => upd('email', e.target.value)} placeholder="john.cortes@raketman.io" />
             <Input label="Start date" type="date" value={form.startDate} onChange={e => upd('startDate', e.target.value)} />
-            {/* <label className="flex items-center gap-2 text-sm text-rm-text cursor-pointer">
-              <input type="checkbox" checked={form.sendWelcomeEmail} onChange={e => upd('sendWelcomeEmail', e.target.checked)} className="accent-rm-purple" />
-              Send welcome email when onboarding starts
-            </label> */}
           </Card>
 
           {/* ── Personal ── */}
@@ -206,15 +313,18 @@ export function OnboardingCreate() {
             </div>
           </Card>
 
-          {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+          {error && !selectedCandidate && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
 
           <div className="flex gap-2 pb-6">
-            <Button variant="secondary" onClick={() => { setMode(''); setSelectedCandidate(null); }}>Back</Button>
             <Button variant="primary" onClick={submit} disabled={saving}>
               {saving ? <Loader2 size={14} className="animate-spin" /> : 'Create & Start Onboarding'}
             </Button>
           </div>
         </div>
+      )}
+
+      {error && !showForm && (
+        <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>
       )}
     </div>
   );
