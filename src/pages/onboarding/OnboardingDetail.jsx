@@ -8,8 +8,7 @@ import { DeptStatusDot } from '../../components/DeptStatusDot';
 import { useUser } from '../../context/UserContext';
 import { AlertCircle, Loader2, Check, ChevronLeft, Calendar } from 'lucide-react';
 
-const DEPTS = [
-  { key: 'PERSONAL', label: 'Personal Data', alwaysOpen: true },
+const DEPT_TABS = [
   { key: 'HRM',      label: 'HRM' },
   { key: 'HR_BP',    label: 'HR BP' },
   { key: 'HR_LD',    label: 'HR L&D' },
@@ -21,6 +20,144 @@ const DEPTS = [
   { key: 'FINANCE',    label: 'Finance' },
   { key: 'SALES',      label: 'Sales' },
 ];
+
+const DATA_TABS = [
+  { key: 'PERSONAL',      label: 'Personal Data' },
+  { key: 'INFO_IT',       label: 'Info IT' },
+  { key: 'INFO_MARKETING', label: 'Info Marketing' },
+];
+
+const INFO_IT_SECTIONS = [
+  {
+    key: 'personal',
+    title: 'Personal Data',
+    hasRemarks: true,
+    topics: [
+      { key: 'name',           label: 'Name',                  autoFill: (s, pd) => pd.name_surname || '' },
+      { key: 'start_date',     label: 'Start Date',            autoFill: (s) => s.startDate ? s.startDate.slice(0, 10) : '', type: 'date' },
+      { key: 'email',          label: 'Email address',         autoFill: (s) => s.email || '' },
+      { key: 'job_title',      label: 'Job Title',             autoFill: (s) => s.designation || '' },
+      { key: 'department',     label: 'Department' },
+      { key: 'manager',        label: 'Manager' },
+      { key: 'office',         label: 'Office' },
+      { key: 'internal_phone', label: 'Internal phone number' },
+      { key: 'cell_phone',     label: 'Cell phone',            autoFill: (s, pd) => pd.cell_phone || '' },
+    ],
+  },
+  {
+    key: 'material',
+    title: 'Material',
+    hasRemarks: true,
+    topics: [
+      { key: 'laptop',          label: 'Laptop' },
+      { key: 'screen',          label: 'Screen' },
+      { key: 'keyboard',        label: 'Keyboard' },
+      { key: 'mouse',           label: 'Mouse' },
+      { key: 'docking_station', label: 'Docking station' },
+      { key: 'headphone',       label: 'Headphone' },
+    ],
+  },
+  {
+    key: 'access',
+    title: 'Access to',
+    hasRemarks: true,
+    topics: [
+      { key: 'group_moen',  label: 'Group Moen' },
+      { key: 'teams',       label: 'Teams',       defaultInfo: 'The Cortesiens\nL&D/Corporate communications' },
+      { key: 'home_office', label: 'Home Office', defaultInfo: 'Forticlient\nVPN/citrix' },
+      { key: 'access_to',   label: 'Access to',   defaultInfo: 'Fileserver\nBI Tool\nLean\nSAP\nBright\nBpost' },
+      { key: 'printer',     label: 'Printer',     defaultInfo: 'location' },
+    ],
+  },
+];
+
+const INFO_MARKETING_SECTIONS = [
+  {
+    key: 'email_sig',
+    title: 'Email Signature',
+    hasRemarks: false,
+    topics: [
+      { key: 'name',            label: 'Name',            autoFill: (s, pd) => pd.name_surname || '' },
+      { key: 'job_title',       label: 'Job Title',       autoFill: (s) => s.designation || '' },
+      { key: 'email',           label: 'Email address',   autoFill: (s) => s.email || '' },
+      { key: 'company_address', label: 'Company Address' },
+      { key: 'phone_nr',        label: 'Phone nr',        autoFill: (s, pd) => pd.telephone_number || '' },
+      { key: 'mobile_nr',       label: 'Mobile nr',       autoFill: (s, pd) => pd.cell_phone || '' },
+    ],
+  },
+  {
+    key: 'other',
+    title: 'Other',
+    hasRemarks: false,
+    topics: [
+      { key: 'business_card', label: 'Business Card' },
+      { key: 'goody_bag',     label: 'Goody bag' },
+    ],
+  },
+];
+
+function buildInfoDefaults(sections, submission) {
+  const pd = submission.personalData ?? {};
+  const defaults = {};
+  sections.forEach(section => {
+    section.topics.forEach(topic => {
+      defaults[`${topic.key}_info`] = topic.autoFill ? topic.autoFill(submission, pd) : (topic.defaultInfo ?? '');
+      if (section.hasRemarks) defaults[`${topic.key}_remarks`] = '';
+      defaults[`${topic.key}_deadline`] = '';
+    });
+  });
+  return defaults;
+}
+
+const INPUT_CLS = 'w-full text-xs border border-rm-border rounded-rm px-2 py-1.5 focus:outline-none focus:border-rm-purple text-rm-text bg-white disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-rm-surface';
+
+function InfoForm({ tabKey, sections, localData, setLocalData, disabled }) {
+  const val = (key) => localData[tabKey]?.[key] ?? '';
+  const upd = (key, v) => setLocalData(p => ({ ...p, [tabKey]: { ...(p[tabKey] ?? {}), [key]: v } }));
+  const hasRemarks = sections[0]?.hasRemarks;
+
+  return (
+    <div className="space-y-4">
+      {sections.map(section => (
+        <Card key={section.key} className="space-y-2 p-4">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border mb-2">{section.title}</div>
+          {/* Header */}
+          <div className={`grid gap-2 text-[9px] font-mono uppercase tracking-widest text-rm-muted ${hasRemarks ? 'grid-cols-[2fr_3fr_2fr_1.5fr]' : 'grid-cols-[2fr_3fr_1.5fr]'}`}>
+            <span>Topic</span><span>Info</span>
+            {hasRemarks && <span>Remarks</span>}
+            <span>Deadline</span>
+          </div>
+          {section.topics.map(topic => (
+            <div key={topic.key} className={`grid gap-2 items-start ${hasRemarks ? 'grid-cols-[2fr_3fr_2fr_1.5fr]' : 'grid-cols-[2fr_3fr_1.5fr]'}`}>
+              <span className="text-xs text-rm-text py-1.5">{topic.label}</span>
+              {(topic.defaultInfo ?? '').includes('\n') ? (
+                <textarea
+                  rows={Math.min((topic.defaultInfo ?? '').split('\n').length + 1, 5)}
+                  value={val(`${topic.key}_info`)}
+                  onChange={e => upd(`${topic.key}_info`, e.target.value)}
+                  disabled={disabled}
+                  className={`${INPUT_CLS} resize-none`}
+                />
+              ) : (
+                <input
+                  type={topic.type === 'date' ? 'date' : 'text'}
+                  value={val(`${topic.key}_info`)}
+                  onChange={e => upd(`${topic.key}_info`, e.target.value)}
+                  disabled={disabled}
+                  className={INPUT_CLS}
+                />
+              )}
+              {hasRemarks && (
+                <input value={val(`${topic.key}_remarks`)} onChange={e => upd(`${topic.key}_remarks`, e.target.value)} disabled={disabled} className={INPUT_CLS} />
+              )}
+              <input type="date" value={val(`${topic.key}_deadline`)} onChange={e => upd(`${topic.key}_deadline`, e.target.value)} disabled={disabled} className={INPUT_CLS} />
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 const PERSONAL_SECTIONS = [
   {
@@ -330,11 +467,19 @@ export function OnboardingDetail() {
       setSubmission(s);
       const init = {};
       s.formData.forEach(f => {
-        // Merge saved data on top of defaults so new tasks appear pre-unchecked
         const defaults = defaultDeptData(f.department);
         init[f.department] = { ...defaults, ...(f.data ?? {}) };
       });
-      init['PERSONAL'] = s.personalData ?? {};
+      const pd = s.personalData ?? {};
+      init['PERSONAL'] = pd;
+
+      // Auto-fill Info IT — use saved data if exists, otherwise seed from personal data
+      const itDefaults = buildInfoDefaults(INFO_IT_SECTIONS, s);
+      init['INFO_IT'] = s.infoIT ? { ...itDefaults, ...s.infoIT } : itDefaults;
+
+      const mktgDefaults = buildInfoDefaults(INFO_MARKETING_SECTIONS, s);
+      init['INFO_MARKETING'] = s.infoMarketing ? { ...mktgDefaults, ...s.infoMarketing } : mktgDefaults;
+
       setLocalData(init);
     }).catch(e => setError(e.message));
   }, [id]);
@@ -343,8 +488,13 @@ export function OnboardingDetail() {
 
   const getDeptRow = (deptKey) => submission?.formData?.find(f => f.department === deptKey);
 
-  const isTabEnabled = (deptKey) => {
-    if (deptKey === 'PERSONAL' || deptKey === 'HRM') return true;
+  const itNotNeeded  = getDeptRow('IT')?.status === 'NOT_NEEDED';
+  const mktgNotNeeded = getDeptRow('MARKETING')?.status === 'NOT_NEEDED';
+
+  const isTabEnabled = (tabKey) => {
+    if (tabKey === 'PERSONAL' || tabKey === 'HRM') return true;
+    if (tabKey === 'INFO_IT') return !itNotNeeded;
+    if (tabKey === 'INFO_MARKETING') return !mktgNotNeeded;
     return hrmCompleted;
   };
 
@@ -354,6 +504,10 @@ export function OnboardingDetail() {
     try {
       if (deptKey === 'PERSONAL') {
         await api.patch(`/onboarding/${id}/personal`, { personalData: localData['PERSONAL'] });
+      } else if (deptKey === 'INFO_IT') {
+        await api.patch(`/onboarding/${id}/info-it`, { infoIT: dataOverride ?? localData['INFO_IT'] });
+      } else if (deptKey === 'INFO_MARKETING') {
+        await api.patch(`/onboarding/${id}/info-marketing`, { infoMarketing: dataOverride ?? localData['INFO_MARKETING'] });
       } else {
         await api.patch(`/onboarding/${id}/dept/${deptKey}`, {
           data: dataOverride ?? localData[deptKey],
@@ -380,8 +534,9 @@ export function OnboardingDetail() {
     );
   }
 
-  const activeDept = DEPTS.find(d => d.key === activeTab);
-  const deptRow = activeTab !== 'PERSONAL' ? getDeptRow(activeTab) : null;
+  const isDataTab = DATA_TABS.some(t => t.key === activeTab);
+  const activeDept = DEPT_TABS.find(d => d.key === activeTab);
+  const deptRow = !isDataTab ? getDeptRow(activeTab) : null;
   const tabDisabled = !isTabEnabled(activeTab);
 
   return (
@@ -410,29 +565,55 @@ export function OnboardingDetail() {
         <div className="text-rm-muted text-xs font-mono mt-1">{submission.email}</div>
       </div>
 
-      {/* Dept tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-rm-border pb-1">
-        {DEPTS.map(({ key, label }) => {
-          const row = key !== 'PERSONAL' ? getDeptRow(key) : null;
-          const enabled = isTabEnabled(key);
-          return (
-            <button
-              key={key}
-              onClick={() => enabled && setActiveTab(key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono transition-colors border
-                ${!enabled ? 'opacity-40 cursor-not-allowed border-transparent text-rm-muted' :
-                  activeTab === key ? 'bg-rm-purple text-white border-rm-purple' :
-                  'border-rm-border text-rm-muted hover:border-rm-purple hover:text-rm-purple'
-                }`}
-            >
-              {row && <DeptStatusDot status={row.status} size="sm" />}
-              {label}
-            </button>
-          );
-        })}
+      {/* Two-row tab bar */}
+      <div className="space-y-1">
+        {/* Row 1: Departments */}
+        <div className="flex flex-wrap gap-1 border-b border-rm-border pb-3">
+          <span className="text-[9px] font-mono uppercase tracking-widest text-rm-muted self-center pr-1">Departments</span>
+          {DEPT_TABS.map(({ key, label }) => {
+            const row = getDeptRow(key);
+            const enabled = isTabEnabled(key);
+            return (
+              <button
+                key={key}
+                onClick={() => enabled && setActiveTab(key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono transition-colors border
+                  ${!enabled ? 'opacity-40 cursor-not-allowed border-transparent text-rm-muted' :
+                    activeTab === key ? 'bg-rm-purple text-white border-rm-purple' :
+                    'border-rm-border text-rm-muted hover:border-rm-purple hover:text-rm-purple'
+                  }`}
+              >
+                {row && <DeptStatusDot status={row.status} size="sm" />}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        {/* Row 2: Data forms */}
+        <div className="flex flex-wrap gap-1 pt-2">
+          <span className="text-[9px] font-mono uppercase tracking-widest text-rm-muted self-center pr-1">Data Forms</span>
+          {DATA_TABS.map(({ key, label }) => {
+            const enabled = isTabEnabled(key);
+            return (
+              <button
+                key={key}
+                onClick={() => enabled && setActiveTab(key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono transition-colors border
+                  ${!enabled ? 'opacity-40 cursor-not-allowed border-transparent text-rm-muted' :
+                    activeTab === key ? 'bg-rm-purple text-white border-rm-purple' :
+                    'border-rm-border text-rm-muted hover:border-rm-purple hover:text-rm-purple'
+                  }`}
+              >
+                {label}
+                {key === 'INFO_IT' && itNotNeeded && <span className="text-[9px] opacity-60 ml-1">disabled</span>}
+                {key === 'INFO_MARKETING' && mktgNotNeeded && <span className="text-[9px] opacity-60 ml-1">disabled</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {!hrmCompleted && activeTab !== 'PERSONAL' && activeTab !== 'HRM' && (
+      {!hrmCompleted && !isDataTab && activeTab !== 'HRM' && (
         <div className="bg-rm-purpleLt border border-rm-purple rounded-rm px-4 py-3 text-rm-purple text-sm">
           ⏳ Waiting for HRM to complete their section before other departments can proceed.
         </div>
@@ -471,13 +652,31 @@ export function OnboardingDetail() {
           {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
           {!tabDisabled && (
             <div className="flex gap-2 pb-2">
-              <Button
-                variant={saved[activeTab] ? 'secondary' : 'primary'}
-                onClick={() => save(activeTab)}
-                disabled={saving[activeTab]}
-              >
-                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> :
-                  saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
+              <Button variant={saved[activeTab] ? 'secondary' : 'primary'} onClick={() => save(activeTab)} disabled={saving[activeTab]}>
+                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> : saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : activeTab === 'INFO_IT' || activeTab === 'INFO_MARKETING' ? (
+        <div className="space-y-4">
+          {tabDisabled && (
+            <div className="bg-rm-surface border border-rm-border rounded-rm px-4 py-3 text-rm-muted text-sm">
+              This form is disabled because the {activeTab === 'INFO_IT' ? 'IT' : 'Marketing'} department is marked as Not Needed.
+            </div>
+          )}
+          <InfoForm
+            tabKey={activeTab}
+            sections={activeTab === 'INFO_IT' ? INFO_IT_SECTIONS : INFO_MARKETING_SECTIONS}
+            localData={localData}
+            setLocalData={setLocalData}
+            disabled={tabDisabled}
+          />
+          {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+          {!tabDisabled && (
+            <div className="flex gap-2 pb-2">
+              <Button variant={saved[activeTab] ? 'secondary' : 'primary'} onClick={() => save(activeTab)} disabled={saving[activeTab]}>
+                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> : saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
               </Button>
             </div>
           )}
