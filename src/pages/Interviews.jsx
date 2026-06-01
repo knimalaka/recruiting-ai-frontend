@@ -121,7 +121,7 @@ export function Interviews() {
       <JobSelector />
 
       {/* Microsoft Teams connection banner */}
-      <div className="flex items-center justify-between bg-rm-surface border border-rm-border rounded-rm px-4 py-3 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
+      <div className="flex items-center justify-between bg-rm-surface border border-[#d4d4ff] rounded-rm px-4 py-3 shadow-gray-800 shadow-[0_0_10px_rgba(0,0,0,0.2)]">
         <div className="flex items-center gap-2 text-sm">
           <Video size={16} className={msConnected ? 'text-rm-purple' : 'text-rm-muted'} />
           {msConnected
@@ -172,7 +172,7 @@ export function Interviews() {
               className={`w-full text-left px-4 py-3 rounded-rm border transition-all shadow-gray-600 shadow-[0_0_5px_rgba(0,0,0,0.2)] rounded-lg${
                 selected === c.id
                   ? 'bg-rm-tealLt border-rm-teal'
-                  : 'bg-rm-surface border-rm-border hover:border-rm-purple'
+                  : 'bg-rm-surface border-[#d4d4ff] hover:border-rm-purple'
               }`}>
               <div className="flex items-start justify-between gap-2">
                 <div>

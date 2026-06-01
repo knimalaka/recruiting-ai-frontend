@@ -28,11 +28,10 @@ function MessageBubble({ role, content }) {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-2`}>
       <div
-        className={`max-w-[85%] px-3 py-2 rounded-rm text-sm leading-relaxed whitespace-pre-wrap break-words ${
-          isUser
+        className={`max-w-[85%] px-3 py-2 rounded-rm text-sm leading-relaxed whitespace-pre-wrap break-words ${isUser
             ? 'bg-rm-purple text-white'
             : 'bg-rm-surface2 text-rm-text'
-        }`}
+          }`}
       >
         {content}
       </div>
@@ -41,13 +40,13 @@ function MessageBubble({ role, content }) {
 }
 
 export function ChatWidget() {
-  const [open, setOpen]       = useState(false);
+  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
-  const [input, setInput]     = useState('');
+  const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState('');
+  const [error, setError] = useState('');
   const bottomRef = useRef(null);
-  const inputRef  = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -86,7 +85,8 @@ export function ChatWidget() {
       {/* Floating trigger button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-rm-teal hover:bg-rm-tealDk text-rm-black shadow-teal flex items-center justify-center transition-all"
+        className={!open ? "animate-bounce fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-rm-teal hover:bg-rm-tealDk text-rm-black shadow-teal flex items-center justify-center transition-all"
+          : "fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-rm-teal hover:bg-rm-tealDk text-rm-black shadow-teal flex items-center justify-center transition-all"}
         title="Chat with Annemone"
       >
         {open ? <X size={22} /> : <MessageCircle size={22} />}

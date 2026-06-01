@@ -51,16 +51,16 @@ export function Welcome() {
       {/* Top bar */}
       <header className="flex items-center justify-between px-8 py-4 border-b border-rm-border bg-rm-black">
         <div>
-          <span className="text-white font-bold text-lg font-heading tracking-tight">HR with Annemone</span>
+          <span className="text-white font-bold text-lg font-mono tracking-tight">HR with Annemone</span>
           <span className="text-rm-muted text-[10px] font-condensed uppercase tracking-widest ml-3">by Raketman</span>
         </div>
         {user && (
           <div className="flex items-center gap-3">
-            <span className="text-white/70 text-sm">Hi {firstName}</span>
+            <span className="text-white/70 font-mono text-sm">Hi {firstName}</span>
             {user.photoUrl ? (
-              <img src={user.photoUrl} alt={user.name} className="w-9 h-9 rounded-full object-cover border-2 border-rm-teal" />
+              <img src={user.photoUrl} alt={user.name} className="w-7 h-7 rounded-full object-cover border-2 border-rm-teal" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center">
                 <span className="text-rm-purple font-bold text-sm select-none">
                   {user.name ? user.name.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase() : '?'}
                 </span>
