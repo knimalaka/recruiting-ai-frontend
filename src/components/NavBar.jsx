@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Briefcase, FileText, Calendar, BarChart2, ChevronDown, ChevronUp, Trash2, LayoutDashboard, Plus, Home } from 'lucide-react';
 import { useJobContext } from '../context/JobContext';
-import { UserAvatar } from './UserAvatar';
 
 const RECRUITMENT_LINKS = [
   { to: '/recruitment/post-job',    icon: Briefcase, label: 'Post Job',   step: '01' },
@@ -102,11 +101,6 @@ export function NavBar() {
         >
           <Home size={10} />← HR with Annemone
         </button>
-      </div>
-
-      {/* User avatar */}
-      <div className="px-5 pb-3 flex-shrink-0">
-        <UserAvatar />
       </div>
 
       {/* Nav links */}

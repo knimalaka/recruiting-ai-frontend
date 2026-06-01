@@ -1,7 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { JobProvider } from './context/JobContext';
 import { UserProvider } from './context/UserContext';
 import { NavBar } from './components/NavBar';
+import { UserAvatar } from './components/UserAvatar';
 import { PostJob } from './pages/PostJob';
 import { Shortlist } from './pages/Shortlist';
 import { Interviews } from './pages/Interviews';
@@ -13,14 +14,26 @@ import { OnboardingCreate } from './pages/onboarding/OnboardingCreate';
 import { OnboardingDetail } from './pages/onboarding/OnboardingDetail';
 import { OnboardingDashboard } from './pages/onboarding/OnboardingDashboard';
 
+function TopRightAvatar() {
+  const location = useLocation();
+  const hidden = location.pathname === '/' || location.pathname === '/login';
+  if (hidden) return null;
+  return (
+    <div className="fixed top-4 right-6 z-40">
+      <UserAvatar />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <UserProvider>
       <JobProvider>
         <BrowserRouter>
-          <div className="flex min-h-screen rm-icon-bg">
+          <div className="flex h-screen rm-icon-bg overflow-hidden">
             <NavBar />
             <main className="flex-1 overflow-y-auto">
+              <TopRightAvatar />
               <Routes>
                 {/* Public */}
                 <Route path="/login" element={<Login />} />

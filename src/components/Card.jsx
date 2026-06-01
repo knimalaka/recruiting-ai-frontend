@@ -8,9 +8,10 @@ export function Card({ children, className = '', accent = null, hover = false, o
     <div
       onClick={onClick}
       className={`
-        bg-rm-surface border border-rm-border rounded-rm-lg p-6 shadow-rm
+        bg-rm-surface border border-rm-border rounded-rm-lg p-6 shadow-rm transition-colors
         ${accent ? accentMap[accent] : ''}
         ${hover ? 'card-hover cursor-pointer' : ''}
+        ${onClick ? 'hover:border-rm-purple cursor-pointer' : ''}
         ${className}
       `}
     >

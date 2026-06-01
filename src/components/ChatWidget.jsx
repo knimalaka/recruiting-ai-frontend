@@ -4,8 +4,9 @@ import { api } from '../api/client';
 
 const SUGGESTIONS = [
   'How many candidates for each job?',
-  'Any candidates who applied to multiple roles?',
   'What interviews are scheduled today?',
+  'Which new hires are currently onboarding?',
+  'What is the onboarding status for each department?',
 ];
 
 function TypingDots() {
@@ -86,7 +87,7 @@ export function ChatWidget() {
       <button
         onClick={() => setOpen(o => !o)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-rm-teal hover:bg-rm-tealDk text-rm-black shadow-teal flex items-center justify-center transition-all"
-        title="HirePulse Assistant"
+        title="Chat with Annemone"
       >
         {open ? <X size={22} /> : <MessageCircle size={22} />}
       </button>
@@ -100,7 +101,7 @@ export function ChatWidget() {
               <MessageCircle size={14} className="text-rm-black" />
             </div>
             <div>
-              <div className="text-white font-semibold text-sm">HirePulse Assistant</div>
+              <div className="text-white font-semibold text-sm">Chat with Annemone</div>
               {/* <div className="text-white/50 text-xs font-mono">Read-only · all jobs</div> */}
             </div>
             {messages.length > 0 && (
@@ -118,7 +119,7 @@ export function ChatWidget() {
             {messages.length === 0 && !loading && (
               <div className="space-y-4">
                 <p className="text-rm-muted text-xs font-mono text-center">
-                  Ask anything about your candidates, jobs, or interviews.
+                  Ask anything about candidates, jobs, interviews, or onboarding.
                 </p>
                 <div className="space-y-2">
                   {SUGGESTIONS.map(s => (
@@ -161,7 +162,7 @@ export function ChatWidget() {
               onChange={e => setInput(e.target.value)}
               onKeyDown={onKey}
               rows={1}
-              placeholder="Ask about candidates, jobs, interviews…"
+              placeholder="Ask about candidates, jobs, onboarding…"
               className="flex-1 resize-none text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text placeholder:text-rm-muted font-sans"
               style={{ maxHeight: '96px', overflowY: 'auto' }}
             />
