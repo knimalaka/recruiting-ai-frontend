@@ -439,55 +439,68 @@ export function OnboardingDetail() {
       )}
 
       {/* Tab content */}
-      <Card className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-rm-text">{activeDept?.label}</span>
-            {deptRow && <DeptStatusDot status={deptRow.status} size="md" />}
-          </div>
-          {deptRow && (
-            <div className="flex gap-2">
-              <button
-                onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
-                className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
+      {activeTab === 'PERSONAL' ? (
+        <div className="space-y-4">
+          {PERSONAL_SECTIONS.map(({ title, fields }) => (
+            <Card key={title} className="space-y-3">
+              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">{title}</div>
+              <div className={`grid gap-3 ${fields.length > 1 ? 'grid-cols-2' : ''}`}>
+                {fields.map(({ key, label, multiline }) => (
+                  multiline ? (
+                    <div key={key} className="col-span-2">
+                      <label className="block text-xs font-mono text-rm-muted uppercase tracking-widest mb-1">{label}</label>
+                      <textarea
+                        rows={3}
+                        value={localData['PERSONAL']?.[key] ?? ''}
+                        onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
+                        className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text resize-none"
+                      />
+                    </div>
+                  ) : (
+                    <Input
+                      key={key}
+                      label={label}
+                      value={localData['PERSONAL']?.[key] ?? ''}
+                      onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
+                    />
+                  )
+                ))}
+              </div>
+            </Card>
+          ))}
+          {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+          {!tabDisabled && (
+            <div className="flex gap-2 pb-2">
+              <Button
+                variant={saved[activeTab] ? 'secondary' : 'primary'}
+                onClick={() => save(activeTab)}
+                disabled={saving[activeTab]}
               >
-                {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
-              </button>
+                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> :
+                  saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
+              </Button>
             </div>
           )}
         </div>
-
-        {activeTab === 'PERSONAL' ? (
-          <div className="space-y-6">
-            {PERSONAL_SECTIONS.map(({ title, fields }) => (
-              <div key={title}>
-                <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted mb-3 pb-1 border-b border-rm-border">{title}</div>
-                <div className="space-y-3">
-                  {fields.map(({ key, label, multiline }) => (
-                    multiline ? (
-                      <div key={key}>
-                        <label className="block text-xs font-mono text-rm-muted uppercase tracking-widest mb-1">{label}</label>
-                        <textarea
-                          rows={3}
-                          value={localData['PERSONAL']?.[key] ?? ''}
-                          onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
-                          className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text resize-none"
-                        />
-                      </div>
-                    ) : (
-                      <Input
-                        key={key}
-                        label={label}
-                        value={localData['PERSONAL']?.[key] ?? ''}
-                        onChange={e => setLocalData(p => ({ ...p, PERSONAL: { ...(p.PERSONAL ?? {}), [key]: e.target.value } }))}
-                      />
-                    )
-                  ))}
-                </div>
+      ) : (
+        <Card className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-rm-text">{activeDept?.label}</span>
+              {deptRow && <DeptStatusDot status={deptRow.status} size="md" />}
+            </div>
+            {deptRow && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
+                  className="text-xs font-mono text-rm-muted hover:text-rm-text border border-rm-border px-2 py-1 rounded-rm hover:border-rm-text transition-colors"
+                >
+                  {deptRow.status === 'NOT_NEEDED' ? 'Mark needed' : 'Not needed'}
+                </button>
               </div>
-            ))}
+            )}
           </div>
-        ) : (
+
           <TaskChecklist
             dept={activeTab}
             data={localData[activeTab] ?? defaultDeptData(activeTab)}
@@ -496,44 +509,38 @@ export function OnboardingDetail() {
               const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
               const hasChecked = boolEntries.some(([, val]) => val === true);
               const allUnchecked = boolEntries.every(([, val]) => val !== true);
-              // Auto-transition NOT_STARTED → IN_PROGRESS on first checkbox check
-              if (deptRow?.status === 'NOT_STARTED' && hasChecked) {
-                save(activeTab, 'IN_PROGRESS', v);
-              }
-              // Auto-transition IN_PROGRESS or COMPLETED → NOT_STARTED when all unchecked
-              if (['IN_PROGRESS', 'COMPLETED'].includes(deptRow?.status) && allUnchecked) {
-                save(activeTab, 'NOT_STARTED', v);
-              }
+              if (deptRow?.status === 'NOT_STARTED' && hasChecked) save(activeTab, 'IN_PROGRESS', v);
+              if (['IN_PROGRESS', 'COMPLETED'].includes(deptRow?.status) && allUnchecked) save(activeTab, 'NOT_STARTED', v);
             }}
             disabled={tabDisabled || deptRow?.status === 'NOT_NEEDED'}
           />
-        )}
 
-        {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+          {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
 
-        {!tabDisabled && deptRow?.status !== 'NOT_NEEDED' && (
-          <div className="flex gap-2 pt-2 border-t border-rm-border">
-            <Button
-              variant={saved[activeTab] ? 'secondary' : 'primary'}
-              onClick={() => save(activeTab)}
-              disabled={saving[activeTab]}
-            >
-              {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> :
-                saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
-            </Button>
-            {deptRow && deptRow.status !== 'COMPLETED' && (
+          {!tabDisabled && deptRow?.status !== 'NOT_NEEDED' && (
+            <div className="flex gap-2 pt-2 border-t border-rm-border">
               <Button
-                variant="secondary"
-                onClick={() => save(activeTab, 'COMPLETED')}
+                variant={saved[activeTab] ? 'secondary' : 'primary'}
+                onClick={() => save(activeTab)}
                 disabled={saving[activeTab]}
-                className="border-rm-teal text-rm-teal hover:bg-rm-tealLt"
               >
-                Mark Completed
+                {saving[activeTab] ? <Loader2 size={14} className="animate-spin" /> :
+                  saved[activeTab] ? <><Check size={14} />Saved</> : 'Save'}
               </Button>
-            )}
-          </div>
-        )}
-      </Card>
+              {deptRow && deptRow.status !== 'COMPLETED' && (
+                <Button
+                  variant="secondary"
+                  onClick={() => save(activeTab, 'COMPLETED')}
+                  disabled={saving[activeTab]}
+                  className="border-rm-teal text-rm-teal hover:bg-rm-tealLt"
+                >
+                  Mark Completed
+                </Button>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
