@@ -97,7 +97,7 @@ export function NavBar() {
         </div>
         <button
           onClick={() => navigate('/')}
-          className="mt-3 flex items-center gap-1.5 text-white/30 hover:text-rm-teal text-[10px] font-mono transition-colors"
+          className="mt-3 flex items-center gap-1.5 text-white/30 hover:text-rm-teal text-[13px] font-mono transition-colors"
         >
           <Home size={12} />← HR with Annemone
         </button>
