@@ -467,6 +467,7 @@ export function OnboardingDetail() {
   const [jobOfferModal, setJobOfferModal] = useState(false);
   const [deptContacts, setDeptContacts] = useState([]);
   const [welcomeEmailTo, setWelcomeEmailTo] = useState('');
+  const [jobOfferEmail, setJobOfferEmail] = useState('');
   const [selectedDepts, setSelectedDepts] = useState([]);
 
   useEffect(() => {
@@ -764,9 +765,13 @@ export function OnboardingDetail() {
                   <button onClick={() => setJobOfferModal(false)}><X size={14} className="text-rm-muted" /></button>
                 </div>
                 <p className="text-xs text-rm-muted">Send a job offer notification to the candidate's private email.</p>
-                <div className="text-xs font-mono text-rm-text border border-rm-border rounded-rm px-3 py-2 bg-rm-surface">
-                  {localData['PERSONAL']?.private_email || <span className="italic text-rm-muted">No private email in personal data</span>}
-                </div>
+                <input
+                  type="email"
+                  value={jobOfferEmail}
+                  onChange={e => setJobOfferEmail(e.target.value)}
+                  placeholder="Private email address"
+                  className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text"
+                />
                 {emailStatus['job-offer']?.startsWith('error') && (
                   <p className="text-rm-pink text-xs font-mono">{emailStatus['job-offer'].replace('error:', '')}</p>
                 )}
@@ -775,9 +780,9 @@ export function OnboardingDetail() {
                     Skip
                   </button>
                   <button
-                    disabled={!localData['PERSONAL']?.private_email || emailSending === 'job-offer'}
+                    disabled={!jobOfferEmail || emailSending === 'job-offer'}
                     onClick={async () => {
-                      await sendEmail('job-offer', { privateEmail: localData['PERSONAL']?.private_email });
+                      await sendEmail('job-offer', { privateEmail: jobOfferEmail });
                       setJobOfferModal(false);
                     }}
                     className="flex items-center gap-1.5 text-xs font-mono bg-rm-purple text-white px-3 py-1.5 rounded-rm hover:opacity-90 disabled:opacity-40 transition-opacity"
@@ -818,7 +823,10 @@ export function OnboardingDetail() {
                 if (activeTab === 'HRM') {
                   const jobOfferKey = 'mail_job_offer_to_the_candidate';
                   const wasUnchecked = !localData[activeTab]?.[jobOfferKey];
-                  if (wasUnchecked && v[jobOfferKey]) setJobOfferModal(true);
+                  if (wasUnchecked && v[jobOfferKey]) {
+                    setJobOfferEmail(localData['PERSONAL']?.private_email || '');
+                    setJobOfferModal(true);
+                  }
                 }
                 const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
                 const hasChecked = boolEntries.some(([, val]) => val === true);
