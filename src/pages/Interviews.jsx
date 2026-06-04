@@ -125,8 +125,8 @@ export function Interviews() {
         <div className="flex items-center gap-2 text-sm">
           <Video size={16} className={msConnected ? 'text-rm-purple' : 'text-rm-muted'} />
           {msConnected
-            ? <span className="text-rm-text">Microsoft Teams connected — meetings will be created in your calendar</span>
-            : <span className="text-rm-muted">Microsoft Teams not connected — meetings will be mocked</span>
+            ? <span className="text-rm-text">Microsoft Teams connected. Meetings will be created in your calendar.</span>
+            : <span className="text-rm-muted">Microsoft Teams not connected. Meetings will be mocked.</span>
           }
         </div>
         {!msConnected && (
@@ -149,7 +149,7 @@ export function Interviews() {
             <div className="flex items-center gap-2 text-sm">
               <Camera size={16} className="text-rm-teal" />
               <span className="text-rm-text font-medium">
-                Interview with <strong>{live.candidate.fullName}</strong> is live — capture a snapshot now
+                Interview with <strong>{live.candidate.fullName}</strong> is live. Capture a snapshot now.
               </span>
             </div>
             <button

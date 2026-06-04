@@ -518,10 +518,19 @@ export function OnboardingDetail() {
   };
 
   const sendDeptNotifications = async () => {
+    // Send emails to selected depts
     const contacts = deptContacts.filter(c => selectedDepts.includes(c.department));
     for (const c of contacts) {
       const deptLabel = DEPT_TABS.find(d => d.key === c.department)?.label ?? c.department;
       await sendEmail('contact', { contactId: c.id, deptLabel });
+    }
+    // Mark unselected depts (that have contacts) as NOT_NEEDED
+    const deptKeysWithContacts = [...new Set(deptContacts.map(c => c.department))];
+    const toMarkNotNeeded = deptKeysWithContacts.filter(
+      dk => !selectedDepts.includes(dk) && getDeptRow(dk)?.status !== 'NOT_NEEDED'
+    );
+    for (const dk of toMarkNotNeeded) {
+      await save(dk, 'NOT_NEEDED');
     }
   };
 

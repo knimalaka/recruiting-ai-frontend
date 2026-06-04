@@ -142,7 +142,7 @@ export function NavBar() {
           {jobsOpen && (
             <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-3 min-h-0">
               {jobs.length === 0 && (
-                <p className="text-xs text-white/25 px-2">No jobs yet — Post a job to get started.</p>
+                <p className="text-xs text-white/25 px-2">No jobs yet. Post a job to get started.</p>
               )}
               {drafts.length > 0 && (
                 <div>

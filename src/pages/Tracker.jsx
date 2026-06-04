@@ -176,7 +176,7 @@ export function Tracker() {
                 <Input label="Interview remarks" rows={2}
                   value={local[c.id]?.interviewRemark ?? ''}
                   onChange={e => upd(c.id, 'interviewRemark', e.target.value)}
-                  placeholder="Notes from the interview — strengths observed, concerns, culture fit..." />
+                  placeholder="Notes from the interview: strengths observed, concerns, culture fit..." />
               </div>
               <Button variant={saved[c.id] ? 'secondary' : 'primary'} onClick={() => save(c.id)} disabled={saving[c.id]}>
                 {saving[c.id] ? <Loader2 size={14} className="animate-spin" />
