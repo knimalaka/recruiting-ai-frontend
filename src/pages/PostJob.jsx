@@ -93,7 +93,7 @@ export function PostJob() {
       <div>
         <div className="text-rm-purple font-sans text-xs uppercase tracking-widest mb-1">Step 01</div>
         <h1 className="text-4xl font-bold text-rm-text mb-1">{editId ? 'Continue Draft' : 'Post a Job'}</h1>
-        <p className="text-rm-muted">Answer the brief — we'll use these to power the AI shortlist.</p>
+        <p className="text-rm-muted">Answer the brief. We'll use these to power the AI shortlist.</p>
       </div>
 
       <Card className="shadow-gray-800 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
@@ -126,7 +126,7 @@ export function PostJob() {
           {/* Job description — full width */}
           <div className="lg:col-span-2">
             <Input label="Job description" rows={10} value={jd} onChange={e => setJd(e.target.value)}
-              placeholder="Paste the full JD — requirements, responsibilities, nice-to-haves..." required />
+              placeholder="Paste the full JD: requirements, responsibilities, nice-to-haves..." required />
           </div>
 
         </div>
