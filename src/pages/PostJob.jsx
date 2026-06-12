@@ -118,7 +118,7 @@ export function PostJob() {
 
           {/* Location | Culture */}
           <Input label="Location, remote, comp" type="textarea" rows={2} value={intake.logistics || ''} onChange={e => upd('logistics', e.target.value)} placeholder="e.g. Colombo hybrid, LKR 500k–700k" />
-          <Input label="Culture & soft signals" type="textarea" rows={2} value={intake.soft || ''} onChange={e => upd('soft', e.target.value)} placeholder="e.g. mentors juniors, Raketmania spirit" />
+          <Input label="Culture & soft signals" type="textarea" rows={2} value={intake.soft || ''} onChange={e => upd('soft', e.target.value)} placeholder="e.g. mentors juniors, craftsmanship mindset" />
 
           {/* Shortlist weighting — half width */}
           <Input label="Shortlist size & weighting" value={intake.weighting || ''} onChange={e => upd('weighting', e.target.value)} placeholder="e.g. top 5, skills 60% / trajectory 30%" />

@@ -72,14 +72,9 @@ export function NavBar() {
   return (
     <aside className="w-56 min-h-screen bg-rm-black flex flex-col flex-shrink-0 relative overflow-hidden">
 
-      {/* RAKETMAN watermark */}
-      <div className="absolute bottom-8 left-0 pointer-events-none select-none" aria-hidden="true">
-        <div
-          className="font-condensed font-black text-white leading-none tracking-tighter"
-          style={{ fontSize: '86px', lineHeight: '0.82', opacity: 0.045, marginLeft: '-6px' }}
-        >
-          RAKET<br />MAN
-        </div>
+      {/* VCF crest watermark */}
+      <div className="absolute bottom-6 left-0 right-0 flex justify-center pointer-events-none select-none" aria-hidden="true">
+        <img src="/vcf_logo_white.svg" alt="" style={{ width: '150px', opacity: 0.05 }} />
       </div>
 
       {/* Top teal accent bar */}
@@ -88,9 +83,9 @@ export function NavBar() {
       {/* Logo strip + home link */}
       <div className="px-5 py-5 flex-shrink-0">
         <img
-          src="/raketman-logo-white.png"
-          alt="Raketman"
-          className="h-6 w-auto object-contain"
+          src="/vcf_logo_white.svg"
+          alt="VCF — Vandermarliere Cigar Family"
+          className="h-10 w-auto object-contain"
         />
         <div className="text-rm-teal text-[10px] font-sans uppercase tracking-widest mt-2 opacity-70">
           {isRecruitment ? 'recruitment' : isOnboarding ? 'Onboarding' : 'HR with Annemone'}
@@ -175,7 +170,7 @@ export function NavBar() {
 
       {/* Footer */}
       <div className="px-5 py-4 border-t border-white/8 flex-shrink-0 mt-auto">
-        <div className="text-[9px] font-condensed font-bold text-white/20 uppercase tracking-[0.2em]">Consider It Done.</div>
+        <div className="text-[10px] font-condensed font-semibold text-white/25 uppercase tracking-[0.25em]">Vandermarliere Cigar Family</div>
       </div>
     </aside>
   );

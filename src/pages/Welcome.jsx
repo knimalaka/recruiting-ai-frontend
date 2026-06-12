@@ -50,9 +50,12 @@ export function Welcome() {
     <div className="min-h-screen rm-icon-bg flex flex-col">
       {/* Top bar */}
       <header className="flex items-center justify-between px-8 py-4 border-b border-rm-border bg-rm-black">
-        <div>
-          <span className="text-white font-bold text-lg font-mono tracking-tight">HR with Annemone</span>
-          <span className="text-rm-muted text-[10px] font-condensed uppercase tracking-widest ml-3">by Raketman</span>
+        <div className="flex items-center gap-3">
+          <img src="/vcf_logo_white.svg" alt="VCF" className="h-9 w-auto" />
+          <div>
+            <span className="text-white font-bold text-lg font-heading tracking-tight">HR with Annemone</span>
+            <span className="text-white/40 text-[10px] font-condensed uppercase tracking-[0.25em] ml-3">Vandermarliere Cigar Family</span>
+          </div>
         </div>
         {user && (
           <div className="flex items-center gap-3">

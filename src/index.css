@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,29 +7,29 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --rm-black:      #1A1714;
-  --rm-purple:     #8B8BFF;
-  --rm-teal:       #43EFCE;
-  --rm-teal-dk:    #2ABFA0;
-  --rm-pink:       #FF6B7A;
+  --rm-black:      #32241A;
+  --rm-purple:     #AE7C58;
+  --rm-teal:       #D9A35C;
+  --rm-teal-dk:    #B98742;
+  --rm-pink:       #A8402F;
   --rm-white:      #FFFFFF;
-  --rm-bg:         #F4F4F1;
-  --rm-surface:    #FFFFFF;
-  --rm-surface-2:  #EEEEED;
-  --rm-border:     #E2E2DE;
-  --rm-border-md:  #C4C4C0;
-  --rm-text:       #1A1714;
-  --rm-text-muted: #5C5C58;
-  --rm-text-hint:  #9A9A96;
-  --rm-font-heading: 'Franie', 'Futura', 'Inter', system-ui, sans-serif;
-  --rm-font-body:    'Inter', 'Calibri', system-ui, sans-serif;
-  --rm-radius:    8px;
-  --rm-radius-lg: 14px;
-  --rm-shadow:    0 1px 3px rgba(0,0,0,0.05), 0 4px 20px rgba(0,0,0,0.08);
+  --rm-bg:         #F7F3EC;
+  --rm-surface:    #FFFDF9;
+  --rm-surface-2:  #F2ECE1;
+  --rm-border:     #E5DCCC;
+  --rm-border-md:  #C9BBA4;
+  --rm-text:       #2E2117;
+  --rm-text-muted: #6B5B4B;
+  --rm-text-hint:  #A0907C;
+  --rm-font-heading: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --rm-font-body:    'Jost', 'Inter', system-ui, sans-serif;
+  --rm-radius:    6px;
+  --rm-radius-lg: 12px;
+  --rm-shadow:    0 1px 3px rgba(50,36,26,0.05), 0 4px 20px rgba(50,36,26,0.08);
 }
 
 body {
-  background-color: #FFFFFF;
+  background-color: var(--rm-bg);
   color: var(--rm-text);
   font-family: var(--rm-font-body);
   font-size: 15px;
@@ -37,12 +37,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Raketman icon tile background for main content */
+/* Serif headings get a touch more presence */
+h1, h2, h3 {
+  letter-spacing: -0.01em;
+}
+
+/* VCF crest tile background for main content */
 .rm-icon-bg {
-  background-color: #FFFFFF;
-  background-image: url('/raketman-icon.png');
+  background-color: var(--rm-bg);
+  background-image: url('/vcf_logo.svg');
   background-repeat: repeat;
-  background-size: 80px 80px;
+  background-size: 90px 84px;
   background-attachment: fixed;
   opacity: 1;
   position: relative;
@@ -51,7 +56,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background-color: rgba(255,255,255,0.98);
+  background-color: rgba(247,243,236,0.97);
   pointer-events: none;
   z-index: 0;
 }
@@ -73,12 +78,12 @@ body {
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 10px rgba(0,0,0,0.06), 0 20px 56px rgba(0,0,0,0.12);
+  box-shadow: 0 6px 10px rgba(50,36,26,0.06), 0 20px 56px rgba(50,36,26,0.12);
 }
 
-/* Teal glow pulse */
+/* Gold glow pulse */
 @keyframes teal-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(67,239,206,0); }
-  50%       { box-shadow: 0 0 24px 6px rgba(67,239,206,0.22); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217,163,92,0); }
+  50%       { box-shadow: 0 0 24px 6px rgba(217,163,92,0.25); }
 }
 .rm-teal-glow { animation: teal-pulse 3s ease-in-out infinite; }

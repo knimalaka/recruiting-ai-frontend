@@ -216,7 +216,7 @@ export function Interviews() {
             <Input label="Date & time" type="datetime-local" value={form.scheduledAt} onChange={e => upd('scheduledAt', e.target.value)} />
             <Input label="Duration (minutes)" type="number" value={form.durationMinutes} onChange={e => upd('durationMinutes', Number(e.target.value))} />
             <Input label="Candidate email" type="email" value={form.candidateEmail} onChange={e => upd('candidateEmail', e.target.value)} placeholder="candidate@email.com" />
-            <Input label="Interviewer email" type="email" value={form.interviewerEmail} onChange={e => upd('interviewerEmail', e.target.value)} placeholder="interviewer@raketman.io" />
+            <Input label="Interviewer email" type="email" value={form.interviewerEmail} onChange={e => upd('interviewerEmail', e.target.value)} placeholder="interviewer@vcfcigars.com" />
 
             {error && <p className="text-rm-pink text-sm font-mono flex items-center gap-1"><AlertCircle size={13} />{error}</p>}
 
