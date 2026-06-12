@@ -843,17 +843,6 @@ export function OnboardingDetail() {
               <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Emails</div>
               <div className="flex items-center gap-2 flex-wrap">
                 <button
-                  onClick={() => setComposeModal('welcome')}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors ${
-                    submission.welcomeEmailSentAt
-                      ? 'border-[#3E7C4F] text-[#3E7C4F] bg-[#3E7C4F]/10 hover:bg-[#3E7C4F]/20'
-                      : 'border-rm-purple text-rm-purple hover:bg-rm-purpleLt'
-                  }`}
-                >
-                  <Mail size={12} />Welcome Email
-                  {submission.welcomeEmailSentAt && <Check size={12} strokeWidth={3} />}
-                </button>
-                <button
                   onClick={() => { setJobOfferEmail(localData['PERSONAL']?.private_email || ''); setComposeModal('job-offer'); }}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors ${
                     submission.offerStatus
@@ -863,6 +852,28 @@ export function OnboardingDetail() {
                 >
                   <Send size={12} />Job Offer Email
                   {submission.offerStatus && <Check size={12} strokeWidth={3} />}
+                </button>
+                <button
+                  onClick={() => { setJobOfferEmail(localData['PERSONAL']?.private_email || ''); setComposeModal('contract'); }}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors ${
+                    submission.contractEmailSentAt
+                      ? 'border-[#3E7C4F] text-[#3E7C4F] bg-[#3E7C4F]/10 hover:bg-[#3E7C4F]/20'
+                      : 'border-rm-purple text-rm-purple hover:bg-rm-purpleLt'
+                  }`}
+                >
+                  <FileText size={12} />Contract Email
+                  {submission.contractEmailSentAt && <Check size={12} strokeWidth={3} />}
+                </button>
+                <button
+                  onClick={() => setComposeModal('welcome')}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors ${
+                    submission.welcomeEmailSentAt
+                      ? 'border-[#3E7C4F] text-[#3E7C4F] bg-[#3E7C4F]/10 hover:bg-[#3E7C4F]/20'
+                      : 'border-rm-purple text-rm-purple hover:bg-rm-purpleLt'
+                  }`}
+                >
+                  <Mail size={12} />Welcome Email
+                  {submission.welcomeEmailSentAt && <Check size={12} strokeWidth={3} />}
                 </button>
                 {submission.offerStatus && (
                   <span className={`text-[10px] font-mono px-2 py-1 rounded border ml-auto ${
@@ -886,7 +897,7 @@ export function OnboardingDetail() {
                 <span className="font-semibold text-rm-text">{activeDept?.label}</span>
                 {deptRow && <DeptStatusDot status={deptRow.status} size="md" />}
               </div>
-              {deptRow && (
+              {deptRow && activeTab !== 'HRM' && (
                 <div className="flex gap-2">
                   <button
                     onClick={() => save(activeTab, deptRow.status === 'NOT_NEEDED' ? 'NOT_STARTED' : 'NOT_NEEDED')}
@@ -1029,6 +1040,21 @@ export function OnboardingDetail() {
           offerNote
           onSend={async ({ to, subject, bodyText, attachmentIds }) => {
             await api.post(`/onboarding/${id}/send-job-offer`, { privateEmail: to, subject, bodyText, attachmentIds });
+            await refreshSubmission();
+          }}
+          onClose={() => setComposeModal(null)}
+        />
+      )}
+
+      {composeModal === 'contract' && (
+        <EmailComposeModal
+          submissionId={id}
+          templateType="contract"
+          title="Contract Signing Email"
+          toLabel="To (private email)"
+          initialTo={jobOfferEmail}
+          onSend={async ({ to, subject, bodyText, attachmentIds }) => {
+            await api.post(`/onboarding/${id}/send-contract`, { privateEmail: to, subject, bodyText, attachmentIds });
             await refreshSubmission();
           }}
           onClose={() => setComposeModal(null)}
