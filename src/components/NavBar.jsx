@@ -73,7 +73,7 @@ export function NavBar() {
     <aside className="w-56 min-h-screen bg-rm-black flex flex-col flex-shrink-0 relative overflow-hidden">
 
       {/* VCF crest watermark */}
-      <div className="absolute bottom-6 left-0 right-0 flex justify-center pointer-events-none select-none" aria-hidden="true">
+      <div className="absolute bottom-24 left-0 right-0 flex justify-center pointer-events-none select-none" aria-hidden="true">
         <img src="/vcf_logo_white.svg" alt="" style={{ width: '150px', opacity: 0.05 }} />
       </div>
 

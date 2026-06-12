@@ -1,5 +1,5 @@
 const CONFIG = {
-  COMPLETED:   { bg: 'bg-rm-teal',   title: 'Completed' },
+  COMPLETED:   { bg: 'bg-[#3E7C4F]', title: 'Completed' },
   IN_PROGRESS: { bg: 'bg-amber-400', title: 'In progress' },
   NOT_STARTED: { bg: 'bg-rm-pink',   title: 'Not started' },
   NOT_NEEDED:  { bg: 'bg-rm-muted',  title: 'Not needed' },
