@@ -114,7 +114,7 @@ export function OnboardingDashboard() {
                     <td className="px-4 py-3">
                       <div
                         className="font-semibold text-rm-text cursor-pointer hover:text-rm-purple transition-colors"
-                        onClick={() => navigate(`/onboarding/${row.id}`)}
+                        onClick={() => navigate(`/onboarding/${row.id}?dept=HRM`)}
                       >
                         {row.fullName || <span className="text-rm-muted italic font-normal">No name yet</span>}
                       </div>

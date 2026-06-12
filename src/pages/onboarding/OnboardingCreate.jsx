@@ -238,7 +238,7 @@ export function OnboardingCreate() {
             <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Role Details</div>
             <Input label="Designation / Role *" value={form.designation} onChange={e => upd('designation', e.target.value)} placeholder="e.g. Software Engineer" />
             <Input label="Full name" value={form.fullName} onChange={e => upd('fullName', e.target.value)} placeholder="e.g. John Cortes" />
-            <Input label="Work email" type="email" value={form.email} onChange={e => upd('email', e.target.value)} placeholder="john.cortes@raketman.io" />
+            <Input label="Work email" type="email" value={form.email} onChange={e => upd('email', e.target.value)} placeholder="john.cortes@vcfcigars.com" />
             <Input label="Start date" type="date" value={form.startDate} onChange={e => upd('startDate', e.target.value)} />
           </Card>
 

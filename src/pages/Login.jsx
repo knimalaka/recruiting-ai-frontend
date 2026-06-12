@@ -8,8 +8,9 @@ export function Login() {
     <div className="min-h-screen rm-icon-bg flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
+          <img src="/vcf_logo.svg" alt="VCF — Vandermarliere Cigar Family" className="h-24 w-auto mx-auto mb-4" />
           <h1 className="text-4xl font-bold text-rm-text font-heading tracking-tight mb-1">HR with Annemone</h1>
-          <p className="text-rm-muted text-xs font-condensed uppercase tracking-widest">by Raketman</p>
+          <p className="text-rm-muted text-xs font-condensed uppercase tracking-[0.25em]">Vandermarliere Cigar Family</p>
         </div>
 
         {unauthorized && (
@@ -20,8 +21,8 @@ export function Login() {
         )}
 
         <div className="bg-white rounded-rm-lg border border-rm-border shadow-rm p-8 flex flex-col items-center gap-6">
-          <div className="w-14 h-14 rounded-full bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center text-2xl select-none">
-            🔐
+          <div className="w-14 h-14 rounded-full bg-rm-purpleLt border-2 border-rm-purple flex items-center justify-center select-none overflow-hidden">
+            <img src="/vcf_logo.svg" alt="" className="w-9 h-9 object-contain" />
           </div>
           <div className="text-center">
             <p className="text-rm-text font-semibold mb-1">Sign in to continue</p>
