@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import { api } from '../api/client';
 
@@ -40,6 +41,7 @@ function MessageBubble({ role, content }) {
 }
 
 export function ChatWidget() {
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -79,6 +81,8 @@ export function ChatWidget() {
   const onKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
   };
+
+  if (location.pathname === '/login') return null;
 
   return (
     <>
