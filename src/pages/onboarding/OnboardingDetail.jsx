@@ -172,6 +172,7 @@ const PERSONAL_SECTIONS = [
       { key: 'telephone_number',   label: 'Telephone Number' },
       { key: 'cell_phone',         label: 'Cell Phone' },
       { key: 'private_email',      label: 'Private Email' },
+      { key: 'work_email',         label: 'Work Email' },
       { key: 'date_of_birth',      label: 'Date of Birth (DD/MM/YY)' },
       { key: 'birthplace',         label: 'Birthplace' },
       { key: 'marital_status',     label: 'Marital Status' },
@@ -493,20 +494,22 @@ export function OnboardingDetail() {
         init[f.department] = { ...defaults, ...(f.data ?? {}) };
       });
       const pd = s.personalData ?? {};
-      init['PERSONAL'] = pd;
+      init['PERSONAL'] = { ...pd, work_email: s.email || pd.work_email || '' };
 
-      // Auto-fill Info IT — use saved data if exists, otherwise seed from personal data
+      // Auto-fill Info IT — use saved data if exists, otherwise seed from personal data.
+      // The work email is always synced from the submission.
       const itDefaults = buildInfoDefaults(INFO_IT_SECTIONS, s);
-      init['INFO_IT'] = s.infoIT ? { ...itDefaults, ...s.infoIT } : itDefaults;
+      init['INFO_IT'] = { ...itDefaults, ...(s.infoIT ?? {}), email_info: s.email || s.infoIT?.email_info || '' };
 
       const mktgDefaults = buildInfoDefaults(INFO_MARKETING_SECTIONS, s);
-      init['INFO_MARKETING'] = s.infoMarketing ? { ...mktgDefaults, ...s.infoMarketing } : mktgDefaults;
+      init['INFO_MARKETING'] = { ...mktgDefaults, ...(s.infoMarketing ?? {}), email_info: s.email || s.infoMarketing?.email_info || '' };
 
       setLocalData(init);
       setWelcomeEmailTo(s.email ?? '');
-      // Pre-select departments that are "needed" (not NOT_NEEDED)
+      // Pre-select departments that are "needed" (not NOT_NEEDED); HRM is the
+      // sender so it is never notified
       const neededDepts = s.formData
-        .filter(f => f.status !== 'NOT_NEEDED')
+        .filter(f => f.status !== 'NOT_NEEDED' && f.department !== 'HRM')
         .map(f => f.department);
       setSelectedDepts(neededDepts);
     }).catch(e => setError(e.message));
@@ -941,7 +944,7 @@ export function OnboardingDetail() {
               <p className="text-xs text-rm-muted">Select the departments to notify about this new hire. A notification email will be sent to the responsible person(s) for each selected department.</p>
 
               <div className="grid grid-cols-2 gap-2">
-                {DEPT_TABS.map(dept => {
+                {DEPT_TABS.filter(d => d.key !== 'HRM').map(dept => {
                   const contacts = deptContacts.filter(c => c.department === dept.key);
                   const isSelected = selectedDepts.includes(dept.key);
                   const hasContacts = contacts.length > 0;
@@ -977,7 +980,7 @@ export function OnboardingDetail() {
 
               <div className="flex items-center gap-3 pt-1 border-t border-rm-border">
                 <button
-                  onClick={() => setSelectedDepts(DEPT_TABS.filter(d => deptContacts.some(c => c.department === d.key) && getDeptRow(d.key)?.status !== 'NOT_NEEDED').map(d => d.key))}
+                  onClick={() => setSelectedDepts(DEPT_TABS.filter(d => d.key !== 'HRM' && deptContacts.some(c => c.department === d.key) && getDeptRow(d.key)?.status !== 'NOT_NEEDED').map(d => d.key))}
                   className="text-xs font-mono text-rm-muted hover:text-rm-purple transition-colors"
                 >
                   Select all
@@ -1036,9 +1039,10 @@ export function OnboardingDetail() {
         <EmailComposeModal
           submissionId={id}
           templateType="dept-notification"
-          deptLabel={selectedDepts.map(dk => DEPT_TABS.find(d => d.key === dk)?.label ?? dk).join(', ')}
+          deptLabel="{department}"
           title="Department Notification"
           toFixed={`${selectedDepts.length} department${selectedDepts.length !== 1 ? 's' : ''} — ${selectedDepts.map(dk => DEPT_TABS.find(d => d.key === dk)?.label ?? dk).join(', ')}`}
+          offerNote={false}
           onSend={sendDeptNotifications}
           onClose={() => setComposeModal(null)}
         />

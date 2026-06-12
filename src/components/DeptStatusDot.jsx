@@ -2,7 +2,7 @@ const CONFIG = {
   COMPLETED:   { bg: 'bg-[#3E7C4F]', title: 'Completed' },
   IN_PROGRESS: { bg: 'bg-amber-400', title: 'In progress' },
   NOT_STARTED: { bg: 'bg-rm-pink',   title: 'Not started' },
-  NOT_NEEDED:  { bg: 'bg-rm-muted',  title: 'Not needed' },
+  NOT_NEEDED:  { bg: 'bg-[#453629]', title: 'Not needed' },
 };
 
 export function DeptStatusDot({ status, size = 'md', onClick }) {
