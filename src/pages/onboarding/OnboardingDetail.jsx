@@ -5,8 +5,10 @@ import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { DeptStatusDot } from '../../components/DeptStatusDot';
+import { EmailComposeModal } from '../../components/EmailComposeModal';
+import { GenerateDocumentModal } from '../../components/GenerateDocumentModal';
 import { useUser } from '../../context/UserContext';
-import { AlertCircle, Loader2, Check, ChevronLeft, Calendar, Mail, Send, X } from 'lucide-react';
+import { AlertCircle, Loader2, Check, ChevronLeft, Calendar, Mail, Send, X, FileText, Upload, ExternalLink } from 'lucide-react';
 
 const DEPT_TABS = [
   { key: 'HRM',      label: 'HRM' },
@@ -25,6 +27,7 @@ const DATA_TABS = [
   { key: 'PERSONAL',      label: 'Personal Data' },
   { key: 'INFO_IT',       label: 'Info IT' },
   { key: 'INFO_MARKETING', label: 'Info Marketing' },
+  { key: 'DOCUMENTS',     label: 'Documents' },
 ];
 
 const INFO_IT_SECTIONS = [
@@ -464,11 +467,22 @@ export function OnboardingDetail() {
   // HRM extras state
   const [emailSending, setEmailSending] = useState(''); // '' | 'welcome' | 'job-offer' | contactId
   const [emailStatus, setEmailStatus] = useState({}); // key -> 'sent'|'error'
-  const [jobOfferModal, setJobOfferModal] = useState(false);
   const [deptContacts, setDeptContacts] = useState([]);
   const [welcomeEmailTo, setWelcomeEmailTo] = useState('');
   const [jobOfferEmail, setJobOfferEmail] = useState('');
   const [selectedDepts, setSelectedDepts] = useState([]);
+
+  // Email compose + documents state
+  const [composeModal, setComposeModal] = useState(null); // null | 'welcome' | 'job-offer' | 'dept-batch'
+  const [generateDoc, setGenerateDoc] = useState(null);   // null | 'JOB_OFFER' | 'CONTRACT'
+  const [documents, setDocuments] = useState([]);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const docFileRef = useRef(null);
+
+  const refreshDocuments = () =>
+    api.get(`/onboarding/${id}/documents`).then(setDocuments).catch(() => {});
+
+  useEffect(() => { refreshDocuments(); }, [id]);
 
   useEffect(() => {
     api.get(`/onboarding/${id}`).then(s => {
@@ -502,29 +516,27 @@ export function OnboardingDetail() {
     api.get('/dept-contacts').then(setDeptContacts).catch(() => {});
   }, []);
 
-  const sendEmail = async (type, extra = {}) => {
-    const key = type === 'contact' ? extra.contactId : type;
-    setEmailSending(key);
-    try {
-      const body = type === 'welcome' ? { ...extra, toEmail: welcomeEmailTo } : extra;
-      await api.post(`/onboarding/${id}/send-${type === 'contact' ? 'dept-notification' : type}`, body);
-      setEmailStatus(p => ({ ...p, [key]: 'sent' }));
-      setTimeout(() => setEmailStatus(p => ({ ...p, [key]: undefined })), 3000);
-    } catch (e) {
-      setEmailStatus(p => ({ ...p, [key]: 'error:' + e.message }));
-    } finally {
-      setEmailSending('');
-    }
+  const refreshSubmission = async () => {
+    const s = await api.get(`/onboarding/${id}`);
+    setSubmission(s);
   };
 
-  const sendDeptNotifications = async () => {
-    // Send emails to selected depts
+  // Send the (edited) dept notification to every selected contact, then mark
+  // unselected depts as NOT_NEEDED. Called by the compose modal's onSend.
+  const sendDeptNotifications = async ({ subject, bodyText, attachmentIds }) => {
     const contacts = deptContacts.filter(c => selectedDepts.includes(c.department));
     for (const c of contacts) {
       const deptLabel = DEPT_TABS.find(d => d.key === c.department)?.label ?? c.department;
-      await sendEmail('contact', { contactId: c.id, deptLabel });
+      setEmailSending(c.id);
+      try {
+        await api.post(`/onboarding/${id}/send-dept-notification`, {
+          contactId: c.id, deptLabel, subject, bodyText, attachmentIds,
+        });
+        setEmailStatus(p => ({ ...p, [c.id]: 'sent' }));
+      } finally {
+        setEmailSending('');
+      }
     }
-    // Mark unselected depts (that have contacts) as NOT_NEEDED
     const deptKeysWithContacts = [...new Set(deptContacts.map(c => c.department))];
     const toMarkNotNeeded = deptKeysWithContacts.filter(
       dk => !selectedDepts.includes(dk) && getDeptRow(dk)?.status !== 'NOT_NEEDED'
@@ -542,10 +554,33 @@ export function OnboardingDetail() {
   const mktgNotNeeded = getDeptRow('MARKETING')?.status === 'NOT_NEEDED';
 
   const isTabEnabled = (tabKey) => {
-    if (tabKey === 'PERSONAL' || tabKey === 'HRM') return true;
+    if (tabKey === 'PERSONAL' || tabKey === 'HRM' || tabKey === 'DOCUMENTS') return true;
     if (tabKey === 'INFO_IT') return !itNotNeeded;
     if (tabKey === 'INFO_MARKETING') return !mktgNotNeeded;
     return hrmCompleted;
+  };
+
+  const uploadDocument = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') { setError('Only PDF files are supported'); return; }
+    setUploadingDoc(true);
+    setError('');
+    try {
+      const contentBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      await api.post(`/onboarding/${id}/documents`, { fileName: file.name, contentBase64 });
+      await refreshDocuments();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingDoc(false);
+      if (docFileRef.current) docFileRef.current.value = '';
+    }
   };
 
   const save = async (deptKey, newStatus, dataOverride) => {
@@ -708,6 +743,72 @@ export function OnboardingDetail() {
             </div>
           )}
         </div>
+      ) : activeTab === 'DOCUMENTS' ? (
+        <div className="space-y-4">
+          <Card className="space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted">
+                Documents ({documents.length})
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setGenerateDoc('JOB_OFFER')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt transition-colors"
+                >
+                  <FileText size={12} />Generate Job Offer
+                </button>
+                <button
+                  onClick={() => setGenerateDoc('CONTRACT')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt transition-colors"
+                >
+                  <FileText size={12} />Generate Contract
+                </button>
+                <button
+                  onClick={() => docFileRef.current?.click()}
+                  disabled={uploadingDoc}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-rm text-xs font-mono border border-rm-teal text-rm-tealDk hover:bg-rm-tealLt transition-colors disabled:opacity-50"
+                >
+                  {uploadingDoc ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                  Upload PDF
+                </button>
+                <input ref={docFileRef} type="file" accept="application/pdf" className="hidden" onChange={uploadDocument} />
+              </div>
+            </div>
+
+            {documents.length === 0 ? (
+              <p className="text-rm-muted text-sm">
+                No documents yet. Upload a PDF from your computer or generate a Job Offer / Contract — files are stored in the SharePoint onboarding library.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {documents.map(doc => (
+                  <div key={doc.id} className="flex items-center gap-3 px-3 py-2.5 rounded-rm border border-rm-border hover:border-rm-purple transition-colors">
+                    <FileText size={15} className="text-rm-purple flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-rm-text truncate">{doc.fileName}</div>
+                      <div className="text-[10px] font-mono text-rm-muted">
+                        {doc.docType !== 'OTHER' && <span className="uppercase">{doc.docType.replace('_', ' ')} · </span>}
+                        {doc.source === 'GENERATED' ? 'Generated' : 'Uploaded'} · {new Date(doc.createdAt).toLocaleDateString()} · {doc.createdBy}
+                        {doc.sizeBytes ? ` · ${Math.round(doc.sizeBytes / 1024)} KB` : ''}
+                      </div>
+                    </div>
+                    {doc.webUrl && (
+                      <a
+                        href={doc.webUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 text-xs font-mono text-rm-purple hover:underline flex-shrink-0"
+                      >
+                        <ExternalLink size={11} />Open
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {error && <p className="text-rm-pink text-xs font-mono flex items-center gap-1"><AlertCircle size={11} />{error}</p>}
+          </Card>
+        </div>
       ) : activeTab === 'INFO_IT' || activeTab === 'INFO_MARKETING' ? (
         <div className="space-y-4">
           {tabDisabled && (
@@ -733,75 +834,36 @@ export function OnboardingDetail() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* HRM: Welcome Email banner */}
+          {/* HRM: Welcome + Job Offer email actions */}
           {activeTab === 'HRM' && (
             <Card className="space-y-3">
-              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Welcome Email</div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <label className="text-xs font-mono text-rm-muted shrink-0">To:</label>
-                <input
-                  type="email"
-                  value={welcomeEmailTo}
-                  onChange={e => setWelcomeEmailTo(e.target.value)}
-                  placeholder="Work email address"
-                  className="text-sm border border-rm-border rounded-rm px-3 py-1.5 focus:outline-none focus:border-rm-purple text-rm-text flex-1 min-w-[200px]"
-                />
+              <div className="text-[10px] font-mono uppercase tracking-widest text-rm-muted pb-1 border-b border-rm-border">Emails</div>
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
-                  disabled={!welcomeEmailTo || emailSending === 'welcome'}
-                  onClick={() => sendEmail('welcome')}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border transition-colors shrink-0
-                    ${!welcomeEmailTo ? 'opacity-40 cursor-not-allowed border-rm-border text-rm-muted' :
-                      emailStatus['welcome'] === 'sent' ? 'border-rm-teal text-rm-teal bg-rm-tealLt' :
-                      'border-rm-purple text-rm-purple hover:bg-rm-purpleLt'}`}
+                  onClick={() => setComposeModal('welcome')}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt transition-colors"
                 >
-                  {emailSending === 'welcome' ? <Loader2 size={12} className="animate-spin" /> :
-                    emailStatus['welcome'] === 'sent' ? <><Check size={12} />Sent!</> :
-                    <><Mail size={12} />Send Welcome Email</>}
+                  <Mail size={12} />Welcome Email
                 </button>
-              </div>
-              {emailStatus['welcome']?.startsWith('error') && (
-                <p className="text-rm-pink text-xs font-mono">{emailStatus['welcome'].replace('error:', '')}</p>
-              )}
-            </Card>
-          )}
-
-          {/* Job offer modal */}
-          {jobOfferModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
-              <div className="bg-white border border-rm-border rounded-rm shadow-lg p-5 space-y-4 min-w-[300px] max-w-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-rm-text text-sm">Send Job Offer Email</span>
-                  <button onClick={() => setJobOfferModal(false)}><X size={14} className="text-rm-muted" /></button>
-                </div>
-                <p className="text-xs text-rm-muted">Send a job offer notification to the candidate's private email.</p>
-                <input
-                  type="email"
-                  value={jobOfferEmail}
-                  onChange={e => setJobOfferEmail(e.target.value)}
-                  placeholder="Private email address"
-                  className="w-full text-sm border border-rm-border rounded-rm px-3 py-2 focus:outline-none focus:border-rm-purple text-rm-text"
-                />
-                {emailStatus['job-offer']?.startsWith('error') && (
-                  <p className="text-rm-pink text-xs font-mono">{emailStatus['job-offer'].replace('error:', '')}</p>
+                <button
+                  onClick={() => { setJobOfferEmail(localData['PERSONAL']?.private_email || ''); setComposeModal('job-offer'); }}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt transition-colors"
+                >
+                  <Send size={12} />Job Offer Email
+                </button>
+                {submission.offerStatus && (
+                  <span className={`text-[10px] font-mono px-2 py-1 rounded border ml-auto ${
+                    submission.offerStatus === 'ACCEPTED' ? 'border-[#3E7C4F] text-[#3E7C4F] bg-[#3E7C4F]/10' :
+                    submission.offerStatus === 'REJECTED' ? 'border-rm-pink text-rm-pink bg-rm-pinkLt' :
+                    'border-amber-400 text-amber-600 bg-amber-50'
+                  }`}>
+                    Offer {submission.offerStatus.toLowerCase()}
+                    {submission.offerRespondedAt && ` · ${new Date(submission.offerRespondedAt).toLocaleDateString()}`}
+                  </span>
                 )}
-                <div className="flex gap-2 justify-end">
-                  <button onClick={() => setJobOfferModal(false)} className="text-xs font-mono text-rm-muted border border-rm-border px-3 py-1.5 rounded-rm hover:border-rm-text transition-colors">
-                    Skip
-                  </button>
-                  <button
-                    disabled={!jobOfferEmail || emailSending === 'job-offer'}
-                    onClick={async () => {
-                      await sendEmail('job-offer', { privateEmail: jobOfferEmail });
-                      setJobOfferModal(false);
-                    }}
-                    className="flex items-center gap-1.5 text-xs font-mono bg-rm-purple text-white px-3 py-1.5 rounded-rm hover:opacity-90 disabled:opacity-40 transition-opacity"
-                  >
-                    {emailSending === 'job-offer' ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
-                    Send Email
-                  </button>
-                </div>
               </div>
-            </div>
+              <p className="text-[11px] text-rm-muted">Both emails open in an editor first — adjust the text and attach PDFs before sending.</p>
+            </Card>
           )}
 
           {/* Main dept card */}
@@ -834,7 +896,7 @@ export function OnboardingDetail() {
                   const wasUnchecked = !localData[activeTab]?.[jobOfferKey];
                   if (wasUnchecked && v[jobOfferKey]) {
                     setJobOfferEmail(localData['PERSONAL']?.private_email || '');
-                    setJobOfferModal(true);
+                    setComposeModal('job-offer');
                   }
                 }
                 const boolEntries = Object.entries(v).filter(([k]) => !k.endsWith('__date'));
@@ -915,16 +977,71 @@ export function OnboardingDetail() {
                 </button>
                 <button
                   disabled={selectedDepts.length === 0 || !!emailSending}
-                  onClick={sendDeptNotifications}
+                  onClick={() => setComposeModal('dept-batch')}
                   className="ml-auto flex items-center gap-2 px-4 py-1.5 rounded-rm text-xs font-mono border border-rm-purple text-rm-purple hover:bg-rm-purpleLt disabled:opacity-40 transition-colors"
                 >
                   {emailSending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
-                  Send to {selectedDepts.length} department{selectedDepts.length !== 1 ? 's' : ''}
+                  Edit & send to {selectedDepts.length} department{selectedDepts.length !== 1 ? 's' : ''}
                 </button>
               </div>
             </Card>
           )}
         </div>
+      )}
+
+      {/* ── Email compose modals ── */}
+      {composeModal === 'welcome' && (
+        <EmailComposeModal
+          submissionId={id}
+          templateType="welcome"
+          title="Welcome Email"
+          toLabel="To (work email)"
+          initialTo={welcomeEmailTo}
+          onSend={async ({ to, subject, bodyText, attachmentIds }) => {
+            await api.post(`/onboarding/${id}/send-welcome`, { toEmail: to, subject, bodyText, attachmentIds });
+            setWelcomeEmailTo(to);
+          }}
+          onClose={() => setComposeModal(null)}
+        />
+      )}
+
+      {composeModal === 'job-offer' && (
+        <EmailComposeModal
+          submissionId={id}
+          templateType="job-offer"
+          title="Job Offer Email"
+          toLabel="To (private email)"
+          initialTo={jobOfferEmail}
+          offerNote
+          onSend={async ({ to, subject, bodyText, attachmentIds }) => {
+            await api.post(`/onboarding/${id}/send-job-offer`, { privateEmail: to, subject, bodyText, attachmentIds });
+            await refreshSubmission();
+          }}
+          onClose={() => setComposeModal(null)}
+        />
+      )}
+
+      {composeModal === 'dept-batch' && (
+        <EmailComposeModal
+          submissionId={id}
+          templateType="dept-notification"
+          deptLabel={selectedDepts.map(dk => DEPT_TABS.find(d => d.key === dk)?.label ?? dk).join(', ')}
+          title="Department Notification"
+          toFixed={`${selectedDepts.length} department${selectedDepts.length !== 1 ? 's' : ''} — ${selectedDepts.map(dk => DEPT_TABS.find(d => d.key === dk)?.label ?? dk).join(', ')}`}
+          onSend={sendDeptNotifications}
+          onClose={() => setComposeModal(null)}
+        />
+      )}
+
+      {/* ── Generate document modal ── */}
+      {generateDoc && (
+        <GenerateDocumentModal
+          submissionId={id}
+          docType={generateDoc}
+          submission={submission}
+          onGenerated={() => refreshDocuments()}
+          onClose={() => setGenerateDoc(null)}
+        />
       )}
     </div>
   );
