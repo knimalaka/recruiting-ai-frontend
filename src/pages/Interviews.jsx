@@ -130,7 +130,7 @@ export function Interviews() {
           }
         </div>
         {!msConnected && (
-          <a href="http://localhost:3001/auth/microsoft">
+          <a href={`${import.meta.env.VITE_API_URL ?? ''}/auth/microsoft`}>
             <Button variant="secondary"><Video size={14} />Connect Teams</Button>
           </a>
         )}
