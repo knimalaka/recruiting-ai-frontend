@@ -1,0 +1,22 @@
+[[redirects]]
+  from = "/api/*"
+  to = "https://raketman-hr.netlify.app/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/auth/*"
+  to = "https://raketman-hr.netlify.app/auth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/public/*"
+  to = "https://raketman-hr.netlify.app/public/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
