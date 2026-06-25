@@ -1,18 +1,12 @@
 [[redirects]]
   from = "/api/*"
-  to = "https://hr-with-annemone.duckdns.org/api/:splat"
+  to = "http://178.105.223.96/api/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/auth/*"
-  to = "https://hr-with-annemone.duckdns.org/auth/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/public/*"
-  to = "https://hr-with-annemone.duckdns.org/public/:splat"
+  to = "http://178.105.223.96/api/auth/:splat"
   status = 200
   force = true
 
