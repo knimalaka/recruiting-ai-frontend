@@ -1,12 +1,12 @@
 [[redirects]]
   from = "/api/*"
-  to = "http://178.105.223.96/api/:splat"
+  to = "https://raketman-hr.netlify.app/api/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/auth/*"
-  to = "http://178.105.223.96/api/auth/:splat"
+  to = "https://raketman-hr.netlify.app/api/auth/:splat"
   status = 200
   force = true
 
