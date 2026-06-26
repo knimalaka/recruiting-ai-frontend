@@ -1,3 +1,13 @@
+# Proxy all API + auth calls to the backend so cookies are first-party to
+# netlify.app (third-party cookies from duckdns.org are blocked by browsers).
+# /api/<route> -> https://hr-with-annemone.duckdns.org/<route>
+[[redirects]]
+  from = "/api/*"
+  to = "https://hr-with-annemone.duckdns.org/:splat"
+  status = 200
+  force = true
+
+# SPA catch-all — everything else serves the React app.
 [[redirects]]
   from = "/*"
   to = "/index.html"
