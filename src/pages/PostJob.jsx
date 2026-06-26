@@ -38,10 +38,10 @@ export function PostJob() {
   }, [editId]);
 
   const upd = (id, v) => setIntake(p => ({ ...p, [id]: v }));
-  const canSubmit = title.trim() && jd.trim() && intake.must_haves?.trim();
+  const canSubmit = title.trim() && jd.trim();
 
   const submit = async (postToLinkedIn) => {
-    if (!canSubmit) return setError('Job title, description and must-haves are required.');
+    if (!canSubmit) return setError('Job title and description are required.');
     setLoading(true); setError('');
     try {
       const job = editId
@@ -109,7 +109,7 @@ export function PostJob() {
           <Input label="Years of experience" value={intake.experience || ''} onChange={e => upd('experience', e.target.value)} placeholder="e.g. 5+ required, ideal 7–10" />
 
           {/* Must-haves | Nice-to-haves */}
-          <Input label="Must-have skills" type="textarea" rows={3} required value={intake.must_haves || ''} onChange={e => upd('must_haves', e.target.value)} placeholder="e.g. Go in production, distributed systems, on-call experience" />
+          <Input label="Must-have skills" type="textarea" rows={3} value={intake.must_haves || ''} onChange={e => upd('must_haves', e.target.value)} placeholder="e.g. Go in production, distributed systems, on-call experience" />
           <Input label="Nice-to-haves" type="textarea" rows={3} value={intake.nice_to_haves || ''} onChange={e => upd('nice_to_haves', e.target.value)} placeholder="e.g. fintech background, open-source contributions" />
 
           {/* Deal-breakers | Domain */}
